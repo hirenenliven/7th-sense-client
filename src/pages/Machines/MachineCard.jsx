@@ -3,6 +3,7 @@ import PropTypes from 'prop-types'
 import StatusBadge from '@/components/common/StatusBadge'
 import { MACHINE_STATUS } from '@/constants/machines'
 import { formatDate } from '@/utils/helpers'
+import { locationLabel } from './machineLocation'
 
 // Card view of a machine (same data as MachineRow). The page passes `actions` (header icons, e.g. Edit /
 // Delete on All Machines) and `footer` (e.g. Productivity / Health links on Monitoring).
@@ -12,7 +13,7 @@ function MachineCard({ machine, showCustomer, actions, footer }) {
     ...(showCustomer ? [{ label: 'Customer', value: machine.customerName }] : []),
     { label: 'Model', value: machine.modelName },
     { label: 'Brand / Controller', value: [machine.brandName, machine.controllerName].filter(Boolean).join(' · ') },
-    { label: 'Line', value: machine.lineName },
+    { label: 'Location', value: locationLabel(machine) },
     { label: 'Installed', value: machine.installationDate && formatDate(machine.installationDate) },
   ]
 
@@ -65,6 +66,7 @@ MachineCard.propTypes = {
     brandName: PropTypes.string,
     controllerName: PropTypes.string,
     lineName: PropTypes.string,
+    customerFilters: PropTypes.arrayOf(PropTypes.string),
     installationDate: PropTypes.string,
     onlineStatus: PropTypes.bool,
     status: PropTypes.string,

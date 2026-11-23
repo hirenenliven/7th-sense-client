@@ -46,7 +46,7 @@ sequenceDiagram
 | Production plan | `machines` of today + active schedules | The Operations Center card: completed cycles against the quantity per machine with a job, least done first |
 | What the data says | `buildInsights()` | Findings in words, below |
 | Where the machine time went | `time.modes` of each day | Share per mode per day, of the connected time (default) or all time; the period's total per mode beside it, always of all time |
-| Machines by day | `machines` of each day, line from `GET /machines` | [MachineHeatmap.jsx](../../src/pages/PlantIntelligence/MachineHeatmap.jsx): Availability, OEE or Cycles per day, worst first; search, line filter, machines that did not run hidden until asked for |
+| Machines by day | `machines` of each day, location from `GET /machines` | [MachineHeatmap.jsx](../../src/pages/PlantIntelligence/MachineHeatmap.jsx): Availability, OEE or Cycles per day, worst first; search, location filter (one company: a select per level of the customer's filters, [MachineLocationFilter.jsx](../../src/pages/Machines/MachineLocationFilter.jsx); several companies or no filters: one select of location labels), machines that did not run hidden until asked for |
 | OEE trend, Cycles per day | `oee`, `cycles` of each day | The Operations Center cards |
 | Lines compared | `groupRows()` | Customers instead when the superadmin views all customers. Average machine availability (each machine has the same planned time), cycles, unfinished rate |
 | Alarm Pareto | `alarms` of each day | Raises, share, running share and days seen per code. From each day's top 10 codes |
@@ -100,7 +100,7 @@ The Period select (7, 14 or 30 days) reloads the past days only. The superadmin'
 ## State & storage
 
 - `useAuth()` (roles), `useOrgUser()` (the superadmin's customers), `useLoad()` (fetch + polling)
-- Local `useState`: period, customer, heatmap metric / search / line / silent switch, time view
+- Local `useState`: period, customer, heatmap metric / search / location / silent switch, time view
 
 ## Shared components used
 

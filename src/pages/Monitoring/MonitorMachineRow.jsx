@@ -3,6 +3,7 @@ import PropTypes from 'prop-types'
 import StatusBadge from '@/components/common/StatusBadge'
 import { MACHINE_STATUS, modeTypeOf } from '@/constants/machines'
 import MachineMode from '@/pages/Machines/MachineMode'
+import { locationLabel } from '@/pages/Machines/machineLocation'
 import { MachineCycles, MachineOee } from './MachineMetrics'
 import { summaryShape } from './monitorTable'
 
@@ -17,7 +18,7 @@ function MonitorMachineRow({ machine, showCustomer, summary, actions }) {
       <td>
         <div className="fw-semibold">{machine.name}</div>
         <div className="small text-body-secondary font-tabular">
-          {[`# ${machine.id}`, machine.lineName].filter(Boolean).join(' · ')}
+          {[`# ${machine.id}`, locationLabel(machine)].filter(Boolean).join(' · ')}
         </div>
       </td>
       {showCustomer && <td className="text-body-secondary">{machine.customerName || '—'}</td>}

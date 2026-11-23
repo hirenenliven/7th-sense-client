@@ -1244,6 +1244,112 @@ fieldset:disabled .btn {
   > .form-control { flex: 1; }
 }
 
+// Location filter of the machine lists (pages/Machines/MachineLocationFilter.jsx): a toolbar toggle with
+// an orange count, an inset panel of labelled selects (a picked one is tinted orange), and, closed, the
+// picks as removable chips (.ts-multi-chip). Orange marks only what is active.
+.ts-filter-toggle {
+  &.is-active { border-color: $ts-orange; color: $ts-ink; }
+
+  .ts-filter-toggle-caret { transition: transform $ts-transition; }
+
+  &[aria-expanded="true"] .ts-filter-toggle-caret { transform: rotate(180deg); }
+}
+
+.ts-filter-panel {
+  margin-bottom: ts-rem(10);
+  padding: $ts-space-3 $ts-space-4 $ts-space-4;
+  background-color: $ts-panel-2;
+  border: $border-width solid $ts-line;
+  border-radius: $ts-radius-lg;
+  animation: ts-filter-panel-in $ts-picker-enter ease-out;
+}
+
+.ts-filter-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $ts-space-2 $ts-space-3;
+  padding-bottom: $ts-space-3;
+  margin-bottom: $ts-space-3;
+  border-bottom: $border-width solid $ts-line;
+
+  > :first-child { flex: 1 1 ts-rem(240); }
+}
+
+.ts-filter-panel-title {
+  display: flex;
+  align-items: center;
+  gap: $ts-space-2;
+  font-weight: 600;
+  color: $ts-ink;
+}
+
+.ts-filter-panel-note {
+  font-size: $ts-fs-sm;
+  color: $ts-ink-3;
+}
+
+.ts-filter-panel-result {
+  font-size: $ts-fs-sm;
+  font-variant-numeric: tabular-nums;
+  color: $ts-ink-2;
+}
+
+.ts-filter-field {
+  .form-label {
+    display: flex;
+    align-items: center;
+    gap: $ts-space-1;
+    margin-bottom: $ts-space-1;
+    font-size: $ts-fs-sm;
+    color: $ts-ink-3;
+  }
+
+  .form-select.is-active {
+    color: $ts-ink;
+    background-color: rgba($ts-orange, $ts-picker-selected-alpha);
+    border-color: $ts-orange;
+  }
+}
+
+.ts-filter-applied {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $ts-space-2;
+  margin-bottom: ts-rem(10);
+}
+
+.ts-filter-applied-label {
+  font-size: $ts-fs-sm;
+  font-weight: 600;
+  color: $ts-ink-3;
+}
+
+// Machine form: a saved place that is not one of the customer's levels now (MachineLocationFields.jsx)
+.ts-location-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $ts-space-2 $ts-space-3;
+  padding: $ts-space-2 $ts-space-3;
+  font-size: $ts-fs-md;
+  color: $ts-ink-2;
+  background-color: $ts-panel-2;
+  border: $border-width solid $ts-line;
+  border-radius: $ts-radius;
+}
+
+@keyframes ts-filter-panel-in {
+  from { opacity: 0; transform: translateY(-#{$ts-space-1}); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ts-filter-panel { animation: none; }
+  .ts-filter-toggle .ts-filter-toggle-caret { transition: none; }
+}
+
 // -----------------------------------------------------------------------------
 // Tables
 // -----------------------------------------------------------------------------

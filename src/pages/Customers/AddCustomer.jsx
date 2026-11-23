@@ -41,9 +41,10 @@ import {
 } from './machineFilter'
 import { customerName } from './customerFormat'
 import { FIELD_HELP } from './customerHelp'
+import { locationLabel } from '@/pages/Machines/machineLocation'
 
 // Group of the machines without a line in the machine dropdown
-const NO_LINE = 'No line'
+const NO_LOCATION = 'No location'
 const OUTSIDE_FILTER = 'Outside this selection'
 
 // Customers and users share this form (add and edit): /masters/customers/add, /masters/customers/:id/edit,
@@ -107,17 +108,17 @@ function AddCustomer({ kind = ACCOUNT_KIND.CUSTOMER }) {
   // (shown before a role is picked too, so the machine filter is visible from the start)
   const assignsMachines = isUser && !ALL_MACHINE_ROLES.includes(roleName)
   const organizationPaths = useMemo(() => buildOrganizationPaths(organization), [organization])
-  const filteredMachines = machines.filter((machine) => machineMatches(machine, machineFilter, organizationPaths))
+  const filteredMachines = machines.filter((machine) => machineMatches(machine, machineFilter))
   const allMachines = machineFilter.allMachines
-  // Machine dropdown options, grouped by line (machines without a line last). A saved pick outside
+  // Machine dropdown options, grouped by location (the customer's filter levels, machines without one last). A saved pick outside
   // the filter (the machine moved since) stays listed: it is still saved, so it must be removable.
   const pickedOutside = machines.filter((machine) => machineIds.includes(String(machine.id)) && !filteredMachines.includes(machine))
   const machineOptions = [
     ...filteredMachines.map((machine) => ({ machine, hint: machine.modelName || undefined })),
     ...pickedOutside.map((machine) => ({ machine, hint: OUTSIDE_FILTER })),
   ]
-    .map(({ machine, hint }) => ({ value: String(machine.id), label: machine.name, group: machine.lineName || NO_LINE, hint }))
-    .sort((a, b) => (a.group === NO_LINE) - (b.group === NO_LINE) || a.group.localeCompare(b.group) || a.label.localeCompare(b.label))
+    .map(({ machine, hint }) => ({ value: String(machine.id), label: machine.name, group: locationLabel(machine) || NO_LOCATION, hint }))
+    .sort((a, b) => (a.group === NO_LOCATION) - (b.group === NO_LOCATION) || a.group.localeCompare(b.group) || a.label.localeCompare(b.label))
   const country = watch('country')
   const filters = watch('filters') ?? []
   const allFiltersChosen = filters.length === FILTER_NAMES.length
@@ -197,7 +198,7 @@ function AddCustomer({ kind = ACCOUNT_KIND.CUSTOMER }) {
   const handleFilterLevelChange = (key) => (event) => {
     const next = pickFilterLevel(machineFilter, organizationPaths, key, event.target.value)
     const stillShown = new Set(
-      machines.filter((machine) => machineMatches(machine, next, organizationPaths)).map((machine) => String(machine.id)),
+      machines.filter((machine) => machineMatches(machine, next)).map((machine) => String(machine.id)),
     )
     setValue('machineFilter', next, { shouldDirty: true })
     setValue('machineIds', machineIds.filter((machineId) => stillShown.has(machineId)), { shouldDirty: true })
@@ -708,7 +709,7 @@ function AddCustomer({ kind = ACCOUNT_KIND.CUSTOMER }) {
                 <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                   <FieldLabel help={FIELD_HELP.filters}>Filters available to this {page.noun}</FieldLabel>
                   <span id="filters-hint" className={`fs-sm ${errors.filters ? 'text-danger' : 'text-body-tertiary'}`}>
-                    {errors.filters?.message || `${filters.length} of ${FILTER_NAMES.length} selected · shown on dashboards and reports`}
+                    {errors.filters?.message || `${filters.length} of ${FILTER_NAMES.length} selected · offered on the machine form, used by the machine filters`}
                   </span>
                 </div>
 

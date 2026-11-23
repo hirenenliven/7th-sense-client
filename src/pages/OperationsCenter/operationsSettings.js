@@ -1,6 +1,7 @@
 import { ROUTES } from '@/constants/routes'
 import { machineMonitorPath, monitoringSearchPath } from '@/constants/monitoring'
 import { ATTENTION_MINUTES, FLEET_MODES, OTHER_MODE, UNFINISHED_WARNING, secondsInMode, unfinishedRate } from '@/pages/Home/homeSettings'
+import { hasLocation, locationLabel } from '@/pages/Machines/machineLocation'
 import { FAIR_OEE, formatCount, percent } from '@/pages/Productivity/productivitySettings'
 import { clockToMinutes, daysBetweenIso, formatModeDuration, parseIsoDate } from '@/utils/dateTime'
 
@@ -177,14 +178,15 @@ const KNOWN_MODES = new Set(FLEET_MODES.flatMap((mode) => mode.parts))
 export const machineInChip = (machine, chip) =>
   chip.id === OTHER_MODE.id ? machine.modeId != null && !KNOWN_MODES.has(machine.modeId) : chip.parts.includes(machine.modeId)
 
-// The floor map's groups: the machines per line, the customer first when several are shown. `setup`
-// is GET /machines (the line is not in the dashboard response); a machine it does not list is "No line".
+// The floor map's groups: the machines per location (the customer's filter levels, machineLocation.js
+// locationLabel), the customer first when several are shown. `setup` is GET /machines (the location is
+// not in the dashboard response); a machine it does not list, or without a location, is "No location".
 export const floorGroups = (machines, setup, showCustomer) => {
-  const lineOf = new Map(setup.map((machine) => [machine.id, machine.lineName]))
+  const locationOf = new Map(setup.map((machine) => [machine.id, locationLabel(machine)]))
   const groups = new Map()
   machines.forEach((machine) => {
-    const line = lineOf.get(machine.machineId) || 'No line'
-    const label = showCustomer ? `${machine.customerName || '—'} · ${line}` : line
+    const location = locationOf.get(machine.machineId) || 'No location'
+    const label = showCustomer ? `${machine.customerName || '—'} · ${location}` : location
     if (!groups.has(label)) groups.set(label, [])
     groups.get(label).push(machine)
   })
@@ -236,17 +238,17 @@ const expiryAlert = ({ key, rows, dateOf, today, what, icon, to }) => {
 
 // What will get in the way soon: warranties, licences, machines to look after, gaps in the set-up.
 // Each list may be null (not loaded, or the role may not read it): it is then left out. Machines
-// not active are left out of the warranty and line checks: nobody is using them.
+// not active are left out of the warranty and location checks: nobody is using them.
 export const buildReadiness = ({ machines, licences, shifts, machineCount, plannedCount, today, licencePath }) => {
   const active = (machines ?? []).filter((machine) => machine.status === 'active')
   const toMachines = ROUTES.MACHINES
-  const noLine = active.filter((machine) => !machine.lineId).length
+  const noLocation = active.filter((machine) => !hasLocation(machine)).length
   const maintenance = active.filter((machine) => machine.maintenanceRequired).length
   return [
     machines && expiryAlert({ key: 'warranty', rows: active, dateOf: (machine) => machine.warrantyDate, today, what: 'machine warranty', icon: 'bi-shield-exclamation', to: toMachines }),
     licences && expiryAlert({ key: 'licence', rows: licences.filter((key) => key.status === 'active'), dateOf: (key) => key.expiresOn, today, what: 'licence key', icon: 'bi-key', to: licencePath }),
     maintenance > 0 && { key: 'maintenance', severity: 'warning', icon: 'bi-wrench-adjustable', title: `${plural(maintenance, 'machine')} marked for maintenance`, to: toMachines },
-    noLine > 0 && { key: 'no-line', severity: 'info', icon: 'bi-diagram-3', title: `${plural(noLine, 'machine')} without a line`, detail: 'Left out of machine access by organization', to: toMachines },
+    noLocation > 0 && { key: 'no-location', severity: 'info', icon: 'bi-diagram-3', title: `${plural(noLocation, 'machine')} without a location`, detail: 'Left out of the location filters and of machine access by organization', to: toMachines },
     shifts && !shifts.length && { key: 'no-shift', severity: 'warning', icon: 'bi-calendar3', title: 'No shift set up', detail: 'Shift filters and scheduled OEE need one', to: ROUTES.SHIFTS },
     machineCount > 0 && !plannedCount && { key: 'no-plan', severity: 'info', icon: 'bi-calendar-x', title: 'No job scheduled for this day', detail: 'Nothing to compare production with', to: ROUTES.PRODUCTION_SCHEDULE },
   ].filter(Boolean)

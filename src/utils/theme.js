@@ -7,6 +7,7 @@ import { readStorage, writeStorage } from './storage'
 const LIGHT_STYLE_ID = 'ts-theme-light'
 
 let lightCss = null
+let lightCssLoad = null
 let latestRequest = 0
 const listeners = new Set()
 
@@ -29,31 +30,46 @@ let chosenTheme = DEFAULT_THEME
 let forcedTheme = null
 let latestRender = 0
 
+// Fetches the light stylesheet once. It is a full second build (~450 KB; seconds to compile in dev),
+// so the top bar preloads it; a failed load is tried again on the next switch.
+const loadLightCss = () => {
+  lightCssLoad ??= import('@/assets/scss/theme-light.scss?inline').then(
+    (module) => (lightCss = module.default),
+    (error) => {
+      lightCssLoad = null
+      throw error
+    },
+  )
+  return lightCssLoad
+}
+
+// Loads the light stylesheet in the background, so switching to it is instant
+export const preloadLightTheme = () => loadLightCss().catch(() => {})
+
 // Puts the forced theme, or else the user's theme, on screen
 const renderTheme = async () => {
   const value = forcedTheme ?? chosenTheme
   const render = ++latestRender
-  document.documentElement.dataset.theme = value
-  listeners.forEach((listener) => listener())
 
   if (value !== THEME.LIGHT) {
     document.getElementById(LIGHT_STYLE_ID)?.remove()
-    return
+  } else if (!document.getElementById(LIGHT_STYLE_ID)) {
+    try {
+      await loadLightCss()
+    } catch {
+      return // stay on the dark theme if the stylesheet cannot be loaded
+    }
+    // A later render (e.g. switched back to dark while loading) wins
+    if (render !== latestRender) return
+    const style = document.createElement('style')
+    style.id = LIGHT_STYLE_ID
+    style.textContent = lightCss
+    document.head.appendChild(style)
   }
-  if (document.getElementById(LIGHT_STYLE_ID)) return
 
-  try {
-    lightCss ??= (await import('@/assets/scss/theme-light.scss?inline')).default
-  } catch {
-    return // stay on the dark theme if the stylesheet cannot be loaded
-  }
-  // A later render (e.g. switched back to dark while loading) wins
-  if (render !== latestRender || document.getElementById(LIGHT_STYLE_ID)) return
-
-  const style = document.createElement('style')
-  style.id = LIGHT_STYLE_ID
-  style.textContent = lightCss
-  document.head.appendChild(style)
+  // Marked only once the stylesheet is in place, so the button never shows one theme over the other
+  document.documentElement.dataset.theme = value
+  listeners.forEach((listener) => listener())
 }
 
 // Sets (and stores) the user's theme; a forced theme stays on screen until it is released
@@ -77,6 +93,7 @@ if (import.meta.hot) {
   import.meta.hot.accept('@/assets/scss/theme-light.scss?inline', (module) => {
     if (!module) return
     lightCss = module.default
+    lightCssLoad = Promise.resolve(lightCss)
     const style = document.getElementById(LIGHT_STYLE_ID)
     if (style) style.textContent = lightCss
   })

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { MACHINE_HEALTH_ALL, MACHINE_HEALTH_SENSORS } from '@/constants/machines'
 import { PATTERNS } from '@/utils/validators'
+import { EMPTY_LOCATION, toLocationPayload, toLocationValues } from './machineLocation'
 
 // Lengths of the machines columns (dto/machine_dto.go)
 export const MAX_LENGTH = {
@@ -26,7 +27,7 @@ export const INITIAL_VALUES = {
   modelId: '',
   controllerVersion: '',
   accuracyId: '',
-  lineId: '',
+  location: EMPTY_LOCATION, // whole organization path, '' = none (machineLocation.js)
   isInsured: NO,
   maintenanceRequired: NO,
   installationDate: '',
@@ -76,6 +77,7 @@ const coordinate = (limit, message) =>
     .refine((value) => !value || (PATTERNS.decimal.test(value) && Math.abs(Number(value)) <= limit), message)
 
 // Mirrors the machines API rules (dto/machine_dto.go). `isEdit`: the password may stay blank.
+// Every `location` level is optional; the server checks the levels picked are one chain.
 export const machineSchema = (isEdit) =>
   z
     .object({
@@ -87,7 +89,7 @@ export const machineSchema = (isEdit) =>
       modelId: requiredId('Model is required'),
       controllerVersion: z.string().trim().min(1, 'Software version is required').regex(PATTERNS.controllerVersion, 'Up to 10 letters, digits and . _ -'),
       accuracyId: z.string(),
-      lineId: z.string(),
+      location: z.record(z.string(), z.string()),
       isInsured: z.enum([YES, NO]),
       maintenanceRequired: z.enum([YES, NO]),
       installationDate: z.string().min(1, 'Installation date is required'),
@@ -156,7 +158,7 @@ export const toMachinePayload = (values) => ({
   modelId: toId(values.modelId),
   controllerVersion: values.controllerVersion.trim(),
   accuracyId: toId(values.accuracyId),
-  lineId: toId(values.lineId),
+  location: toLocationPayload(values.location),
   isInsured: values.isInsured === YES,
   maintenanceRequired: values.maintenanceRequired === YES,
   installationDate: values.installationDate,
@@ -190,7 +192,7 @@ export const toFormValues = (machine) => ({
   modelId: toText(machine.modelId),
   controllerVersion: machine.controllerVersion ?? '',
   accuracyId: toText(machine.accuracyId),
-  lineId: toText(machine.lineId),
+  location: toLocationValues(machine),
   isInsured: machine.isInsured ? YES : NO,
   maintenanceRequired: machine.maintenanceRequired ? YES : NO,
   installationDate: machine.installationDate ?? '',

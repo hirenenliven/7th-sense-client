@@ -23,7 +23,7 @@ set on the customer form). The light theme is the **same SCSS built again with l
 |---|---|
 | `src/assets/scss/_tokens-light.scss` | Light values of the colour tokens (surfaces, ink, accent, status, greys, shadows) |
 | `src/assets/scss/theme-light.scss` | Imports `tokens-light`, then `theme` |
-| `src/utils/theme.js` | `applyTheme()` loads `theme-light.scss?inline` on demand and adds it after the dark stylesheet; `refreshUserTheme()` applies the logged-in user's theme (`GET /me`, called by `AuthProvider` after login / session restore) |
+| `src/utils/theme.js` | `applyTheme()` loads `theme-light.scss?inline` on demand (`preloadLightTheme()` fetches it ahead) and adds it after the dark stylesheet; `refreshUserTheme()` applies the logged-in user's theme (`GET /me`, called by `AuthProvider` after login / session restore) |
 | `src/hooks/useTheme.js` | The theme on screen; re-renders when it changes |
 
 The colour tokens in `_variables.scss` are `!default`, so the light file sets them first. Bootstrap bakes colours
@@ -31,6 +31,8 @@ into SVG icons and `to-rgb()` values at compile time, which is why this is a sec
 **Switching:** the sun / moon button in the top bar calls `chooseTheme(theme)`. It shows the theme at once and saves it
 to the user's profile (`PUT /me/theme`, open to every logged-in user), so it follows them to other browsers and devices;
 a failed save shows an error toast. After login / session restore the profile theme is applied.
+The light stylesheet is a second full build (~450 KB, seconds to compile in dev), so the top bar preloads it
+(`preloadLightTheme()`) and the switch is instant; `data-theme` (and the sun / moon icon) changes only once it is in place.
 `main.jsx` applies the last theme (`ts.theme`) before the first render, so reloads do not flash the other theme.
 **Login is always dark:** `Login` calls `forceTheme(THEME.DARK)` (and `main.jsx` does on `/login` before the first render).
 A forced theme only changes what is on screen, never the user's stored or saved theme; leaving the page calls

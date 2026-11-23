@@ -43,7 +43,7 @@ function MachineTile({ machine, serverTime }) {
 
 MachineTile.propTypes = { machine: PropTypes.object.isRequired, serverTime: PropTypes.string.isRequired }
 
-// Every machine at a glance, by line, in its mode colour; narrowed by mode or name
+// Every machine at a glance, by location, in its mode colour; narrowed by mode or name
 function OpsFloorMap({ home, setup, showCustomer }) {
   const [search, setSearch] = useState('')
   const [chipId, setChipId] = useState(null)
@@ -59,7 +59,7 @@ function OpsFloorMap({ home, setup, showCustomer }) {
   }, [home.machines, setup, showCustomer, chip, term])
 
   return (
-    <ChartCard title="Shop floor" subtitle="Right now · every active machine by line, in its mode colour" icon="bi-grid-3x3-gap">
+    <ChartCard title="Shop floor" subtitle="Right now · every active machine by location, in its mode colour" icon="bi-grid-3x3-gap">
       <div className="ts-toolbar">
         <div className="ts-ops-chips" role="group" aria-label="Filter by mode">
           <button type="button" className="ts-ops-chip ts-tone-neutral" aria-pressed={!chip} onClick={() => setChipId(null)}>

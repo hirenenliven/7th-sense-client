@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { ButtonGroup, Button, Form, InputGroup } from 'react-bootstrap'
 import { Link } from 'react-router-dom'
 import PropTypes from 'prop-types'
@@ -7,6 +7,8 @@ import { NoResults } from '@/components/common/TableNoResults'
 import { UNKNOWN_MODE_COLOR, modeTypeOf } from '@/constants/machines'
 import { machineMonitorPath } from '@/constants/monitoring'
 import { ROUTES } from '@/constants/routes'
+import MachineLocationFilter, { LocationFilterToggle } from '@/pages/Machines/MachineLocationFilter'
+import { hasLocationPicks, levelsOfFilters, matchesLocationFilter } from '@/pages/Machines/machineLocation'
 import { scoreTone } from '@/pages/Home/homeSettings'
 import { formatCount, percent } from '@/pages/Productivity/productivitySettings'
 import { dayLabel, weekdayLabel } from './intelligenceSettings'
@@ -68,14 +70,25 @@ const cellTitle = (machine, date, row) => {
 
 // Every machine against every day of the period: which machines lag, on which days, and whether it is
 // one bad day or a pattern. Worst first; machines that did not run stay out of the way until asked for.
-function MachineHeatmap({ machines, dates, lineOf, showCustomer }) {
+// `locationOf` labels each machine with its location; `setupMachines` (GET /machines, one company only)
+// give the location filter its levels (the customer's filters, MachineLocationFilter). With several
+// companies in view, or a customer without filters, one select of the location labels filters instead.
+function MachineHeatmap({ machines, dates, locationOf, setupMachines, showCustomer }) {
   const [metricKey, setMetricKey] = useState(METRICS[0].key)
   const [search, setSearch] = useState('')
-  const [line, setLine] = useState('')
+  const [locationName, setLocationName] = useState('')
+  const [locationPicks, setLocationPicks] = useState({})
+  const [locationOpen, setLocationOpen] = useState(false)
+  const locationPanelId = useId()
   const [showSilent, setShowSilent] = useState(false)
   const metric = METRICS.find((item) => item.key === metricKey)
 
-  const lines = useMemo(() => [...new Set(machines.map((machine) => lineOf.get(machine.machineId)).filter(Boolean))].sort(), [machines, lineOf])
+  const locationLevels = useMemo(() => levelsOfFilters(setupMachines[0]?.customerFilters), [setupMachines])
+  const setupById = useMemo(() => new Map(setupMachines.map((machine) => [machine.id, machine])), [setupMachines])
+  const locationNames = useMemo(
+    () => (locationLevels.length ? [] : [...new Set(machines.map((machine) => locationOf.get(machine.machineId)).filter(Boolean))].sort()),
+    [machines, locationOf, locationLevels],
+  )
   const silentCount = machines.filter((machine) => !machine.ran).length
   const term = search.trim().toLowerCase()
 
@@ -83,8 +96,9 @@ function MachineHeatmap({ machines, dates, lineOf, showCustomer }) {
     const direction = metric.ascending ? 1 : -1
     return machines
       .filter((machine) => showSilent || machine.ran)
-      .filter((machine) => !line || lineOf.get(machine.machineId) === line)
-      .filter((machine) => !term || [machine.machineName, machine.customerName, lineOf.get(machine.machineId)].some((text) => text?.toLowerCase().includes(term)))
+      .filter((machine) => !locationName || locationOf.get(machine.machineId) === locationName)
+      .filter((machine) => matchesLocationFilter(setupById.get(machine.machineId), locationPicks))
+      .filter((machine) => !term || [machine.machineName, machine.customerName, locationOf.get(machine.machineId)].some((text) => text?.toLowerCase().includes(term)))
       .sort((a, b) => {
         const first = metric.summary(a)
         const second = metric.summary(b)
@@ -92,7 +106,7 @@ function MachineHeatmap({ machines, dates, lineOf, showCustomer }) {
         if (first == null || second == null) return (first == null) - (second == null)
         return (first - second) * direction
       })
-  }, [machines, metric, showSilent, line, term, lineOf])
+  }, [machines, metric, showSilent, locationName, locationPicks, setupById, term, locationOf])
 
   // Cycle cells darken with the count, against the busiest cell shown
   const busiest = useMemo(
@@ -104,9 +118,11 @@ function MachineHeatmap({ machines, dates, lineOf, showCustomer }) {
     if (value == null) return ''
     return value === 0 ? 'ts-int-cell-zero' : `ts-int-level-${Math.ceil((value / busiest) * CYCLE_LEVELS)}`
   }
+  const filtering = Boolean(term || locationName || hasLocationPicks(locationPicks))
   const clearFilters = () => {
     setSearch('')
-    setLine('')
+    setLocationName('')
+    setLocationPicks({})
   }
 
   return (
@@ -131,10 +147,19 @@ function MachineHeatmap({ machines, dates, lineOf, showCustomer }) {
             <i className="bi bi-search" aria-hidden="true" />
           </InputGroup.Text>
         </InputGroup>
-        {lines.length > 0 && (
-          <Form.Select className="w-auto" value={line} onChange={(event) => setLine(event.target.value)} aria-label="Line">
-            <option value="">All lines</option>
-            {lines.map((name) => (
+        {locationLevels.length > 0 && (
+          <LocationFilterToggle
+            levels={locationLevels}
+            value={locationPicks}
+            open={locationOpen}
+            onToggle={() => setLocationOpen((open) => !open)}
+            controls={locationPanelId}
+          />
+        )}
+        {locationNames.length > 0 && (
+          <Form.Select className="w-auto" value={locationName} onChange={(event) => setLocationName(event.target.value)} aria-label="Location">
+            <option value="">All locations</option>
+            {locationNames.map((name) => (
               <option key={name} value={name}>
                 {name}
               </option>
@@ -152,6 +177,16 @@ function MachineHeatmap({ machines, dates, lineOf, showCustomer }) {
           />
         )}
       </div>
+      <MachineLocationFilter
+        id={locationPanelId}
+        machines={setupMachines}
+        levels={locationLevels}
+        value={locationPicks}
+        open={locationOpen}
+        shown={rows.length}
+        total={machines.length}
+        onChange={setLocationPicks}
+      />
 
       {rows.length ? (
         <div className="ts-int-heat-scroll">
@@ -171,7 +206,7 @@ function MachineHeatmap({ machines, dates, lineOf, showCustomer }) {
             <tbody>
               {rows.map((machine) => {
                 const mode = modeTypeOf(machine.modeId)
-                const lineName = lineOf.get(machine.machineId)
+                const location = locationOf.get(machine.machineId)
                 return (
                   <tr key={machine.machineId}>
                     <th scope="row" className="ts-int-heat-name">
@@ -182,7 +217,7 @@ function MachineHeatmap({ machines, dates, lineOf, showCustomer }) {
                         {machine.machineName}
                       </Link>
                       <span className="d-block small fw-normal text-body-secondary text-truncate">
-                        {[showCustomer && machine.customerName, lineName].filter(Boolean).join(' · ') || 'No line'}
+                        {[showCustomer && machine.customerName, location].filter(Boolean).join(' · ') || 'No location'}
                       </span>
                     </th>
                     <td className="ts-int-heat-summary font-tabular">{metric.summaryText(machine)}</td>
@@ -202,7 +237,7 @@ function MachineHeatmap({ machines, dates, lineOf, showCustomer }) {
           </table>
         </div>
       ) : (
-        <NoResults message={silentCount && !showSilent && !term && !line ? 'No machine ran in this period.' : 'No machine matches these filters.'} onClear={term || line ? clearFilters : undefined} />
+        <NoResults message={silentCount && !showSilent && !filtering ? 'No machine ran in this period.' : 'No machine matches these filters.'} onClear={filtering ? clearFilters : undefined} />
       )}
 
       {metric.key !== 'cycles' && (
@@ -220,7 +255,8 @@ function MachineHeatmap({ machines, dates, lineOf, showCustomer }) {
 MachineHeatmap.propTypes = {
   machines: PropTypes.arrayOf(PropTypes.object).isRequired,
   dates: PropTypes.arrayOf(PropTypes.string).isRequired,
-  lineOf: PropTypes.instanceOf(Map).isRequired,
+  locationOf: PropTypes.instanceOf(Map).isRequired,
+  setupMachines: PropTypes.arrayOf(PropTypes.object).isRequired,
   showCustomer: PropTypes.bool.isRequired,
 }
 

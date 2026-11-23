@@ -1,7 +1,7 @@
 # Add / edit machine
 
 - **Route:** `/machines/add` · `/machines/:id/edit` · **Component:** [AddMachine.jsx](../../src/pages/Machines/AddMachine.jsx) · **Auth:** protected (superadmin, customer, admin) · **Guard/Layout:** `ProtectedRoute` (session) + role guard · `MainLayout`
-- **Purpose:** Add or edit a machine: customer, catalog (brand → controller → model), connection and organization placement.
+- **Purpose:** Add or edit a machine: customer, catalog (brand → controller → model), its location (the customer's filter levels) and connection.
 - **Navigation:** All Machines → form → back to All Machines
 
 ## On page load
@@ -14,24 +14,20 @@ sequenceDiagram
   participant catalogService
   participant customerService
   participant machineService
-  participant userLineService
   participant API as Go router (/api/v1)
   participant BrandHandler
   participant ControllerHandler
   participant MachineModelHandler
   participant UserHandler
   participant MachineHandler
-  participant UserLineHandler
   participant BrandService
   participant ControllerService
   participant MachineModelService
   participant UserService
   participant MachineService
-  participant UserLineService
   participant BrandRepository
   participant ControllerRepository
   participant MachineModelRepository
-  participant UserLineRepository
   participant DB as PostgreSQL
   User->>Page: opens page
   Page->>catalogService: getBrands()
@@ -73,15 +69,6 @@ sequenceDiagram
   MachineHandler->>MachineService: GetByID()
   MachineService-->>MachineHandler: result
   MachineHandler-->>Page: 200 JSON envelope
-  Page->>userLineService: getUserLines()
-  userLineService->>API: GET /api/v1/user-line
-  API->>UserLineHandler: GetAll()
-  UserLineHandler->>UserLineService: GetAll()
-  UserLineService->>UserLineRepository: FindAll()
-  UserLineRepository->>DB: user_line, user_shop
-  DB-->>UserLineRepository: rows
-  UserLineService-->>UserLineHandler: result
-  UserLineHandler-->>Page: 200 JSON envelope
   Page-->>User: updates the screen
 ```
 
@@ -115,15 +102,62 @@ sequenceDiagram
 26. [machine_routes.go](../../../7th-sense-server/internal/routes/machine_routes.go) → `GET /v1/machines/{id}` → MachineHandler.GetByID
 27. [machine_handler.go](../../../7th-sense-server/internal/handler/machine_handler.go) → GetByID(): reads {id}; query userId; calls the service
 28. [machine_service.go](../../../7th-sense-server/internal/service/machine_service.go) → GetByID(): Returns the machine when the user may access it (see machineScope), else "Machine not found". A non-nil customerID finds it only when that customer owns it.
-29. [AddMachine.jsx](../../src/pages/Machines/AddMachine.jsx) → AddMachine(): runs `getUserLines()`
-30. [userLineService.js](../../src/services/userLineService.js) → getUserLines(): calls `GET /api/v1/user-line`
-31. [user_line_routes.go](../../../7th-sense-server/internal/routes/user_line_routes.go) → `GET /v1/user-line` → UserLineHandler.GetAll
-32. [user_line_handler.go](../../../7th-sense-server/internal/handler/user_line_handler.go) → GetAll(): query userShopId, userId; calls the service
-33. [user_line_service.go](../../../7th-sense-server/internal/service/user_line_service.go) → GetAll(): Returns the user's lines. A non-nil userShopID keeps only that shop's lines.
-34. [user_line_repository.go](../../../7th-sense-server/internal/repository/user_line_repository.go) → FindAll(): reads / writes `user_line`, `user_shop`
+29. The machine response carries its whole location path (`userCountryId` … `userSupervisorId` with names, `lineId` / `lineName`) and `customerFilters`; [machineForm.js](../../src/pages/Machines/machineForm.js) → toFormValues() puts the path in `location` ([machineLocation.js](../../src/pages/Machines/machineLocation.js) → toLocationValues()), and the page sets the customer, which loads the Location card (next section).
 
 
 **Machine accuracy options** (server ADR 0017): [AddMachine.jsx](../../src/pages/Machines/AddMachine.jsx) → loadAccuracies() calls [machineAccuracyService.js](../../src/services/machineAccuracyService.js) → getMachineAccuracies() → `GET /api/v1/machine-accuracies` ([machine_accuracy_service.go](../../../7th-sense-server/internal/service/machine_accuracy_service.go)): the one list every customer shares, managed on [Machine accuracy](machine-accuracy.md). The select is a controlled `Controller`, so an edited record shows its accuracy even when the list arrives later. On save, [machine_service.go](../../../7th-sense-server/internal/service/machine_service.go) → MachineService.checkReferences refuses an id not in the list ("Please select valid machine accuracy").
+
+## Pick the location (Location card)
+
+Once the customer is known (picked by the superadmin, the own company for everyone else, the machine's customer on edit), the card loads the customer's filter levels and its organization. Server ADR 0025, client [ADR 0028](../adr/0028-machine-location-fields-and-filters.md).
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor User
+  participant Page as AddMachine.jsx
+  participant machineService
+  participant organizationTree as organizationTree.js
+  participant API as Go router (/api/v1)
+  participant MachineHandler
+  participant OrgHandlers as UserCountry … UserSupervisor, Branch handlers
+  participant MachineService
+  participant MachineRepository
+  participant DB as PostgreSQL
+  User->>Page: picks the customer (or opens the form / an edit)
+  Page->>machineService: getMachineLocationFilters(userId)
+  machineService->>API: GET /api/v1/machines/location-filters?userId=
+  API->>MachineHandler: GetLocationFilters()
+  MachineHandler->>MachineService: GetLocationFilters()
+  MachineService->>MachineRepository: FindCustomerFilters()
+  MachineRepository->>DB: user_profiles.filters
+  MachineHandler-->>Page: 200 {filters} (hierarchy order)
+  Page->>organizationTree: loadOrganization(userId)
+  organizationTree->>API: GET /user-country, /user-state, /user-city, /branches, /user-location, /user-shop, /user-line, /user-cell, /user-supervisor
+  API->>OrgHandlers: GetAll()
+  OrgHandlers->>DB: user_country … user_supervisor, branches
+  OrgHandlers-->>Page: 200 rows
+  User->>Page: picks a level in a select
+  Page-->>User: fills the levels above, clears those below, narrows the selects below
+```
+
+**Steps**
+
+1. [AddMachine.jsx](../../src/pages/Machines/AddMachine.jsx) → useLocationSetup(): when the customer changes, runs `getMachineLocationFilters()` and `loadOrganization()` together (userId only for the superadmin)
+2. [machineService.js](../../src/services/machineService.js) → getMachineLocationFilters(): calls `GET /api/v1/machines/location-filters`
+3. [machine_routes.go](../../../7th-sense-server/internal/routes/machine_routes.go) → `GET /v1/machines/location-filters` (every logged-in user) → MachineHandler.GetLocationFilters
+4. [machine_service.go](../../../7th-sense-server/internal/service/machine_service.go) → GetLocationFilters(): the superadmin names the customer (required, must be a customer); everyone else gets their own company's, another userId is 403; sorted top-down (`model.SortOrganizationLevels`)
+5. [machine_repository.go](../../../7th-sense-server/internal/repository/machine_repository.go) → FindCustomerFilters(): reads `user_profiles.filters`
+6. [organizationTree.js](../../src/utils/organizationTree.js) → loadOrganization(): the company's nine levels (branches kept only under its cities); buildOrganizationPaths() gives each row its ancestors
+7. [MachineLocationFields.jsx](../../src/pages/Machines/MachineLocationFields.jsx): a select per customer filter level, in hierarchy order (`formLevels()`), every one optional; without filters only an optional Line select. A level's options are the rows under everything picked above (`levelOptions()`); a pick fills the levels above, hidden ones included, and clears those below (`pickLevel()`)
+8. Clearing a level (`clearLocationLevel()`) also drops the hidden levels its pick filled in, so the machine is never saved at a level the customer does not use
+
+**Rules & edge cases**
+
+- Example: filters Country, State, Location → three selects. Picking a location first fills its state and country; the City and Branch above it are filled too (hidden) and sent.
+- Until a customer is picked, and while its filters load, the card shows a message instead of selects. A customer without filters gets the optional Line select and a note to tick its levels on the customer (Account Center › Customer › Filters).
+- Changing the customer clears the location; Reset restores the saved one.
+- Customer filters removed after machines were saved: a machine keeps its place. If that level is not shown any more (e.g. saved at a line, the filters now ending at Location), a note names it with a **Clear** button (`dropHiddenLowerLevels()`: up to the lowest shown level picked); changing a level above also clears it.
 
 ## Save machine (add / edit form)
 
@@ -169,19 +203,21 @@ sequenceDiagram
 3. [machine_routes.go](../../../7th-sense-server/internal/routes/machine_routes.go) → `POST /v1/machines` (managersOnly: superadmin, customer, admin) → MachineHandler.Create
 4. [machine_handler.go](../../../7th-sense-server/internal/handler/machine_handler.go) → Create(): decodes `dto.CreateMachineRequest` and runs its Validate(); calls the service
 5. [machine_service.go](../../../7th-sense-server/internal/service/machine_service.go) → Create(): Adds a machine. A customer or admin (the logged-in user) adds it to their own company, whatever customer the request names; the superadmin to the customer named.
-6. [machine_repository.go](../../../7th-sense-server/internal/repository/machine_repository.go) → Create(): reads / writes `machines`
-7. [AddMachine.jsx](../../src/pages/Machines/AddMachine.jsx) → onSubmit(): runs `updateMachine()`
-8. [machineService.js](../../src/services/machineService.js) → updateMachine(): calls `PUT /api/v1/machines/{id}`
-9. [machine_routes.go](../../../7th-sense-server/internal/routes/machine_routes.go) → `PUT /v1/machines/{id}` (managersOnly: superadmin, customer, admin) → MachineHandler.Update
-10. [machine_handler.go](../../../7th-sense-server/internal/handler/machine_handler.go) → Update(): reads {id}; decodes `dto.UpdateMachineRequest` and runs its Validate(); calls the service
-11. [machine_service.go](../../../7th-sense-server/internal/service/machine_service.go) → Update(): Replaces the form fields. A blank password or status keeps the saved one.
-12. [machine_repository.go](../../../7th-sense-server/internal/repository/machine_repository.go) → Update(): reads / writes `machines`
+6. [machine_service.go](../../../7th-sense-server/internal/service/machine_service.go) → checkLocation(): every level is optional; the levels named must be one chain of the customer's organization ([machine_repository.go](../../../7th-sense-server/internal/repository/machine_repository.go) → IsPathInOrganization(), "Please select valid location")
+7. [machine_repository.go](../../../7th-sense-server/internal/repository/machine_repository.go) → Create(): writes `machines`, saving only the lowest level named (`model.OrganizationPath.Deepest()`: one of `user_country_id` … `user_supervisor_id` / `line_id`, migration 040)
+8. [AddMachine.jsx](../../src/pages/Machines/AddMachine.jsx) → onSubmit(): runs `updateMachine()`
+9. [machineService.js](../../src/services/machineService.js) → updateMachine(): calls `PUT /api/v1/machines/{id}`
+10. [machine_routes.go](../../../7th-sense-server/internal/routes/machine_routes.go) → `PUT /v1/machines/{id}` (managersOnly: superadmin, customer, admin) → MachineHandler.Update
+11. [machine_handler.go](../../../7th-sense-server/internal/handler/machine_handler.go) → Update(): reads {id}; decodes `dto.UpdateMachineRequest` and runs its Validate(); calls the service
+12. [machine_service.go](../../../7th-sense-server/internal/service/machine_service.go) → Update(): Replaces the form fields (location checked as above). A blank password or status keeps the saved one.
+13. [machine_repository.go](../../../7th-sense-server/internal/repository/machine_repository.go) → Update(): writes `machines`, the location as for Create
 
 **Rules & edge cases**
 
 - Only superadmin, customer and admin may do this (server `managersOnly`, others 403); the page hides the controls for other roles.
 - Server validation (`dto.CreateMachineRequest.Validate`): Please enter valid password.
 - Server validation (`dto.UpdateMachineRequest.Validate`): Please enter valid password; Please enter valid status.
+- Location: the body sends `location` with the whole path (`toLocationPayload()`, every level, null = none); `lineId` is still accepted as the line. A customer without filters may leave it empty.
 
 ## UI states
 
@@ -201,7 +237,8 @@ sequenceDiagram
 | POST | `/api/v1/machines` | Save machine (add / edit form) | [Swagger](http://localhost:8080/api-docs/index.html#/Machines/createMachine) · [openapi.yaml](../../../7th-sense-server/docs/api/openapi.yaml) |
 | GET | `/api/v1/machines/{id}` | On page load | [Swagger](http://localhost:8080/api-docs/index.html#/Machines/getMachineById) · [openapi.yaml](../../../7th-sense-server/docs/api/openapi.yaml) |
 | PUT | `/api/v1/machines/{id}` | Save machine (add / edit form) | [Swagger](http://localhost:8080/api-docs/index.html#/Machines/updateMachine) · [openapi.yaml](../../../7th-sense-server/docs/api/openapi.yaml) |
-| GET | `/api/v1/user-line` | On page load | [Swagger](http://localhost:8080/api-docs/index.html#/Organization/getUserLines) · [openapi.yaml](../../../7th-sense-server/docs/api/openapi.yaml) |
+| GET | `/api/v1/machines/location-filters` | Pick the location | [Swagger](http://localhost:8080/api-docs/index.html#/Machines/getMachineLocationFilters) · [openapi.yaml](../../../7th-sense-server/docs/api/openapi.yaml) |
+| GET | `/api/v1/user-country` … `/user-supervisor`, `/branches` | Pick the location | [Swagger](http://localhost:8080/api-docs/index.html#/Organization/getUserCountries) (getUserStates … getUserSupervisors, getBranches) · [openapi.yaml](../../../7th-sense-server/docs/api/openapi.yaml) |
 
 ## State & storage
 
@@ -211,8 +248,9 @@ sequenceDiagram
 
 ## Shared components used
 
-[DatePicker.jsx](../../src/components/common/DatePicker.jsx), [FieldLabel.jsx](../../src/components/common/FieldLabel.jsx), [Loader.jsx](../../src/components/common/Loader.jsx)
+[DatePicker.jsx](../../src/components/common/DatePicker.jsx), [FieldLabel.jsx](../../src/components/common/FieldLabel.jsx), [Loader.jsx](../../src/components/common/Loader.jsx), [MachineLocationFields.jsx](../../src/pages/Machines/MachineLocationFields.jsx)
 
 ## Decisions
 
 - [Client ADR index](../adr/README.md)
+- [ADR 0028](../adr/0028-machine-location-fields-and-filters.md): location fields from the customer's filters; server ADR 0025 (saved at the lowest level, path read from `machine_organization_paths`)

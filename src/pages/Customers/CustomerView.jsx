@@ -14,7 +14,7 @@ import StatusBadge from '@/components/common/StatusBadge'
 import { ACCOUNT_KIND, ACCOUNT_PAGES } from './accountPages'
 import { FILTER_OPTIONS } from './customerForm'
 import { customerName } from './customerFormat'
-import { buildOrganizationPaths, filterLabel, hasFilterLevels, loadOrganization, machineMatches, toMachineFilterValues } from './machineFilter'
+import { filterLabel, hasFilterLevels, loadOrganization, machineMatches, toMachineFilterValues } from './machineFilter'
 
 const EMPTY = '—'
 
@@ -168,8 +168,7 @@ function CustomerView({ kind = ACCOUNT_KIND.CUSTOMER }) {
   const filterPath = hasFilterLevels(machineFilter) ? filterLabel(machineFilter, organization) : ''
   // With all machines the filter gives them: count the company machines under it now (once loaded)
   const filterValues = toMachineFilterValues(machineFilter)
-  const organizationPaths = buildOrganizationPaths(organization)
-  const filterMachineCount = companyMachines?.filter((machine) => machineMatches(machine, filterValues, organizationPaths)).length
+  const filterMachineCount = companyMachines?.filter((machine) => machineMatches(machine, filterValues)).length
   const machinesValue = seesAllMachines
     ? 'All company machines'
     : machineFilter?.allMachines

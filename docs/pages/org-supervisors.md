@@ -92,7 +92,7 @@ sequenceDiagram
 2. [userSupervisorService.js](../../src/services/userSupervisorService.js) → deleteUserSupervisor(): calls `DELETE /api/v1/user-supervisor/{id}`
 3. [user_supervisor_routes.go](../../../7th-sense-server/internal/routes/user_supervisor_routes.go) → `DELETE /v1/user-supervisor/{id}` (managersOnly: superadmin, customer, admin) → UserSupervisorHandler.Delete
 4. [user_supervisor_handler.go](../../../7th-sense-server/internal/handler/user_supervisor_handler.go) → Delete(): reads {id}; query userId; calls the service
-5. [user_supervisor_service.go](../../../7th-sense-server/internal/service/user_supervisor_service.go) → Delete(): Soft-deletes the supervisor.
+5. [user_supervisor_service.go](../../../7th-sense-server/internal/service/user_supervisor_service.go) → Delete(): Soft-deletes the supervisor. Machines saved at it (`HasMachines`, server ADR 0025) keep it too: "This supervisor has machines. Move or delete them first".
 6. [user_supervisor_repository.go](../../../7th-sense-server/internal/repository/user_supervisor_repository.go) → Delete(): reads / writes `user_supervisor`
 
 **Rules & edge cases**

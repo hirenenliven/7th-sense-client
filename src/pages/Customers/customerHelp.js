@@ -39,8 +39,11 @@ export const FIELD_HELP = {
   },
   filters: {
     title: 'Filters',
-    content: 'Filters offered to this customer on their dashboards and reports. Only the ticked filters are shown. Customers only — a user’s machines are narrowed in the Access card.',
-    rules: ['Optional — tick none to hide all filters', 'Can be changed later by editing the customer'],
+    content: 'The organization levels this customer’s machines are placed at. The Add / Edit Machine form offers each ticked level (all optional), and the machine lists, Shop floor and Plant Intelligence filter and group the machines by them. Customers only — a user’s machines are narrowed in the Access card.',
+    rules: [
+      'Optional — with none ticked a machine only gets an optional line',
+      'Can be changed later: machines keep their saved place; lists and labels follow the levels ticked now',
+    ],
   },
   // Users only (Access card)
   roleId: {

@@ -14,18 +14,20 @@ import { ROUTES } from '@/constants/routes'
 import { getBrands, getControllers, getModels } from '@/services/catalogService'
 import { getUsers } from '@/services/customerService'
 import { getMachineAccuracies } from '@/services/machineAccuracyService'
-import { createMachine, getMachineById, updateMachine } from '@/services/machineService'
-import { getUserLines } from '@/services/userLineService'
+import { createMachine, getMachineById, getMachineLocationFilters, updateMachine } from '@/services/machineService'
 import useAuth from '@/hooks/useAuth'
 import { formatDate } from '@/utils/helpers'
+import { buildOrganizationPaths, loadOrganization } from '@/utils/organizationTree'
 import { toast } from '@/utils/toast'
 import DatePicker from '@/components/common/DatePicker'
 import FieldLabel from '@/components/common/FieldLabel'
 import Loader from '@/components/common/Loader'
 import { customerName } from '@/pages/Customers/customerFormat'
 import HealthSensorPicker from './HealthSensorPicker'
+import MachineLocationFields from './MachineLocationFields'
 import { INITIAL_VALUES, MAX_LENGTH, NO, REQUIRED_FIELDS, YES, machineSchema, toFormValues, toMachinePayload } from './machineForm'
 import { FIELD_HELP } from './machineHelp'
+import { EMPTY_LOCATION, formLevels } from './machineLocation'
 
 const byName = (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
 
@@ -98,8 +100,38 @@ const loadControllers = () => getControllers().then((list) => [...list].sort(byN
 const loadModels = () => getModels().then((list) => [...list].sort(byName))
 const loadAccuracies = () => getMachineAccuracies()
 
+const NO_LOCATION_SETUP = { filters: [], organization: {}, loading: false, error: '' }
+
+// The customer's filter levels and organization for the Location card, reloaded when the customer
+// changes. scopeId = the customer for the superadmin, undefined for everyone else (own company).
+function useLocationSetup(customerId, scopeId) {
+  const [setup, setSetup] = useState(NO_LOCATION_SETUP)
+
+  useEffect(() => {
+    if (!customerId) {
+      setSetup(NO_LOCATION_SETUP)
+      return undefined
+    }
+    let active = true
+    setSetup((previous) => ({ ...previous, loading: true, error: '' }))
+    Promise.all([getMachineLocationFilters(scopeId), loadOrganization(scopeId)])
+      .then(([filters, organization]) => active && setSetup({ filters, organization, loading: false, error: '' }))
+      .catch((error) => {
+        if (!active) return
+        setSetup({ ...NO_LOCATION_SETUP, error: error.message })
+        toast.error(error.message, { title: 'Could not load the location levels' })
+      })
+    return () => {
+      active = false
+    }
+  }, [customerId, scopeId])
+
+  return setup
+}
+
 // Add and edit share this form: /machines/add and /machines/:id/edit (managers only). The superadmin
 // picks the customer; a customer or admin always adds to their own company (the server enforces it).
+// The Location card offers each level of the customer's filters, all optional (machineLocation.js).
 function AddMachine() {
   const navigate = useNavigate()
   const { id } = useParams()
@@ -108,12 +140,18 @@ function AddMachine() {
   const canPickCustomer = hasRole(SUPERADMIN_ONLY)
   const ownCompanyId = user?.role === ROLES.CUSTOMER ? user.id : user?.companyId
 
+  const [customerId, setCustomerId] = useState(canPickCustomer ? '' : String(ownCompanyId ?? ''))
+  const locationSetup = useLocationSetup(customerId, canPickCustomer ? customerId : undefined)
+  const locationLevels = useMemo(() => formLevels(locationSetup.filters), [locationSetup.filters])
+  const organizationPaths = useMemo(() => buildOrganizationPaths(locationSetup.organization), [locationSetup.organization])
+
   const schema = useMemo(() => machineSchema(isEdit), [isEdit])
   const {
     register,
     handleSubmit,
     reset,
     setValue,
+    getValues,
     watch,
     control,
     formState: { errors, isSubmitting },
@@ -135,13 +173,8 @@ function AddMachine() {
   const models = useOptions(loadModels, 'models')
   const accuracies = useOptions(loadAccuracies, 'machine accuracies')
 
-  const userId = watch('userId')
   const brandId = watch('brandId')
   const controllerId = watch('controllerId')
-
-  // Lines are the picked customer's (Masters › Line, admin acting for that customer)
-  const loadLines = useMemo(() => (userId ? () => getUserLines(null, userId).then((list) => [...list].sort(byName)) : null), [userId])
-  const lines = useOptions(loadLines, 'lines')
 
   // Catalog: Brand → Controller → Model (Account Center › Machine Catalog)
   const brandControllers = useMemo(
@@ -162,6 +195,7 @@ function AddMachine() {
       .then((machine) => {
         if (!active) return
         setExisting(machine)
+        setCustomerId(machine.userId ? String(machine.userId) : '')
         reset(toFormValues(machine))
       })
       .catch((error) => active && setMachineError(error.message))
@@ -171,9 +205,12 @@ function AddMachine() {
     }
   }, [id, isEdit, reset])
 
-  // A line belongs to one customer, a controller to one brand and a model to one controller:
+  // A location belongs to one customer, a controller to one brand and a model to one controller:
   // clear them when the parent changes
-  const clearLine = () => setValue('lineId', '')
+  const changeCustomer = (event) => {
+    setCustomerId(event.target.value)
+    setValue('location', EMPTY_LOCATION)
+  }
   const clearModel = () => setValue('modelId', '')
   const clearController = () => {
     setValue('controllerId', '')
@@ -255,7 +292,7 @@ function AddMachine() {
               {canPickCustomer && (
                 <Field name="userId" label="Customer" help={FIELD_HELP.userId} {...fieldProps}>
                   <Form.Select
-                    {...register('userId', { onChange: clearLine })}
+                    {...register('userId', { onChange: changeCustomer })}
                     disabled={customers.loading || Boolean(customers.error)}
                     isInvalid={Boolean(errors.userId)}
                   >
@@ -361,26 +398,6 @@ function AddMachine() {
                 />
               </Field>
 
-              <Field name="lineId" label="Machine Line No." help={FIELD_HELP.lineId} {...fieldProps}>
-                {/* Controlled: the options load after the customer is known */}
-                <Controller
-                  name="lineId"
-                  control={control}
-                  render={({ field }) => (
-                    <Form.Select {...field} disabled={!userId || lines.loading || Boolean(lines.error)} isInvalid={Boolean(errors.lineId)}>
-                      <option value="">
-                        {placeholder(lines, 'Line', { needs: userId ? '' : 'Select a customer first', empty: 'No lines for this customer' })}
-                      </option>
-                      {lines.items.map((line) => (
-                        <option key={line.id} value={line.id}>
-                          {line.name}
-                        </option>
-                      ))}
-                    </Form.Select>
-                  )}
-                />
-              </Field>
-
               <Field name="isInsured" label="Insured" {...fieldProps}>
                 <Form.Select {...register('isInsured')} isInvalid={Boolean(errors.isInsured)}>
                   <option value={NO}>No</option>
@@ -446,6 +463,36 @@ function AddMachine() {
                   ))}
                 </Form.Select>
               </Field>
+            </Row>
+          </Card.Body>
+        </Card>
+
+        {/* Location: the customer's filter levels (machineLocation.js) */}
+        <Card className="mb-3">
+          <Card.Header>
+            <i className="bi bi-geo-alt text-primary" aria-hidden="true" />
+            Location
+          </Card.Header>
+          <Card.Body>
+            <Row className="g-3">
+              <Controller
+                name="location"
+                control={control}
+                render={({ field }) => (
+                  <MachineLocationFields
+                    levels={locationLevels}
+                    hasFilters={locationSetup.filters.length > 0}
+                    organization={locationSetup.organization}
+                    paths={organizationPaths}
+                    loading={locationSetup.loading}
+                    error={locationSetup.error}
+                    needsCustomer={!customerId}
+                    value={field.value}
+                    onChange={field.onChange}
+                    errors={errors.location}
+                  />
+                )}
+              />
             </Row>
           </Card.Body>
         </Card>
@@ -551,7 +598,14 @@ function AddMachine() {
           <Button variant="ghost" onClick={() => navigate(ROUTES.MACHINES)} disabled={isSubmitting}>
             Cancel
           </Button>
-          <Button variant="ghost" onClick={() => reset()} disabled={isSubmitting}>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              reset()
+              setCustomerId(getValues('userId'))
+            }}
+            disabled={isSubmitting}
+          >
             Reset
           </Button>
           <Button type="submit" disabled={isSubmitting}>

@@ -11,6 +11,11 @@ export const getMachines = async (userId) => unwrapList(await sharedGet(withQuer
 
 export const getMachineById = async (id) => unwrap(await sharedGet(`${PATH}/${id}`))
 
+// The organization levels a customer's machines are placed at (its filters, top-down), e.g.
+// ['country', 'state', 'location']. userId = the customer for the superadmin (required); others get
+// their own company's.
+export const getMachineLocationFilters = async (userId) => unwrap(await sharedGet(withQuery(`${PATH}/location-filters`, { userId }))).filters ?? []
+
 export const createMachine = async (machine) => unwrap(await apiClient.post(PATH, machine))
 
 // A blank password keeps the saved one

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Button, Dropdown, Form, Spinner } from 'react-bootstrap'
 import { Link, useNavigate } from 'react-router-dom'
 import BrandLogo from '@/components/common/BrandLogo'
@@ -10,7 +10,7 @@ import useAuth from '@/hooks/useAuth'
 import useSidebar from '@/hooks/useSidebar'
 import useTheme from '@/hooks/useTheme'
 import { readStorage, writeStorage } from '@/utils/storage'
-import { chooseTheme } from '@/utils/theme'
+import { chooseTheme, preloadLightTheme } from '@/utils/theme'
 import { toast } from '@/utils/toast'
 
 // "First Last", else the username
@@ -28,6 +28,11 @@ function Topbar() {
     setLanguage(event.target.value)
     writeStorage(STORAGE_KEYS.LANGUAGE, event.target.value)
   }
+
+  // The light stylesheet takes seconds to load the first time: fetch it now, so the toggle is instant
+  useEffect(() => {
+    preloadLightTheme()
+  }, [])
 
   const isLight = theme === THEME.LIGHT
   const handleThemeToggle = () =>

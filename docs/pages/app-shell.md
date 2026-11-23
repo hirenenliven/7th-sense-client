@@ -89,6 +89,7 @@ sequenceDiagram
 **Rules & edge cases**
 
 - Server validation (`dto.UpdateThemeRequest.Validate`): Please enter valid theme.
+- The light stylesheet is a second full build (~450 KB, seconds to compile in dev). [Topbar.jsx](../../src/components/layout/Topbar.jsx) preloads it on mount (`preloadLightTheme()`), so the switch is instant; `renderTheme()` in [theme.js](../../src/utils/theme.js) sets `data-theme` (and so the sun / moon icon) only once the stylesheet is in place, so the button never shows one theme over the other.
 
 ## Click Log out
 

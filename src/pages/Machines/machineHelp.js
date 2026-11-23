@@ -3,7 +3,7 @@
 export const FIELD_HELP = {
   userId: {
     title: 'Customer',
-    content: 'Customer that owns the machine. Only that customer (and admins) can see it, and its lines are offered under Machine Line No.',
+    content: "Customer that owns the machine. Only that customer (and admins) can see it, and the Location card asks for the customer's filter levels.",
   },
   controllerId: {
     title: 'Controller',
@@ -13,9 +13,10 @@ export const FIELD_HELP = {
     title: 'Model Name',
     content: 'Machine models of the selected controller (Account Center › Machine Catalog › Models). Pick the controller first.',
   },
-  lineId: {
-    title: 'Machine Line No.',
-    content: "One of the customer's lines (Masters › Line). Pick the customer first.",
+  location: {
+    title: 'Location',
+    content:
+      "Where the machine stands in the customer's organization (Masters › Organization). The levels asked are the filters chosen on the customer (Account Center › Customer), and the machine lists filter by them. Picking a lower level fills the levels above it; changing a level clears those below. A customer without filters only offers an optional line.",
   },
   amc: {
     title: 'AMC',

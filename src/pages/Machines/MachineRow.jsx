@@ -4,6 +4,7 @@ import StatusBadge from '@/components/common/StatusBadge'
 import { MACHINE_STATUS, modeTypeOf } from '@/constants/machines'
 import { formatDate } from '@/utils/helpers'
 import MachineMode from './MachineMode'
+import { locationLabel } from './machineLocation'
 
 // showCustomer (superadmin): the customer column. showMode: the mode it is in now. `actions`: the page's buttons for this machine (All
 // Machines: Edit / Delete; Monitoring: Productivity / Health); none = no Actions cell.
@@ -23,7 +24,7 @@ function MachineRow({ machine, showCustomer, showMode = false, actions }) {
         {machine.brandName || '—'}
         {machine.controllerName && <div className="small">{machine.controllerName}</div>}
       </td>
-      <td className="text-body-secondary">{machine.lineName || '—'}</td>
+      <td className="text-body-secondary">{locationLabel(machine) || '—'}</td>
       <td className="text-body-secondary text-nowrap">{machine.installationDate ? formatDate(machine.installationDate) : '—'}</td>
       {showMode && (
         <td className="text-nowrap">
@@ -57,6 +58,7 @@ MachineRow.propTypes = {
     brandName: PropTypes.string,
     controllerName: PropTypes.string,
     lineName: PropTypes.string,
+    customerFilters: PropTypes.arrayOf(PropTypes.string),
     installationDate: PropTypes.string,
     onlineStatus: PropTypes.bool,
     status: PropTypes.string,

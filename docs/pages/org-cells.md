@@ -95,7 +95,7 @@ sequenceDiagram
 2. [userCellService.js](../../src/services/userCellService.js) → deleteUserCell(): calls `DELETE /api/v1/user-cell/{id}`
 3. [user_cell_routes.go](../../../7th-sense-server/internal/routes/user_cell_routes.go) → `DELETE /v1/user-cell/{id}` (managersOnly: superadmin, customer, admin) → UserCellHandler.Delete
 4. [user_cell_handler.go](../../../7th-sense-server/internal/handler/user_cell_handler.go) → Delete(): reads {id}; query userId; calls the service
-5. [user_cell_service.go](../../../7th-sense-server/internal/service/user_cell_service.go) → Delete(): Soft-deletes the cell. A cell that still has supervisors is kept: its supervisors must be deleted first.
+5. [user_cell_service.go](../../../7th-sense-server/internal/service/user_cell_service.go) → Delete(): Soft-deletes the cell. A cell that still has supervisors is kept: its supervisors must be deleted first. Machines saved at it (`HasMachines`, server ADR 0025) keep it too: "This cell has machines. Move or delete them first".
 6. [user_cell_repository.go](../../../7th-sense-server/internal/repository/user_cell_repository.go) → HasSupervisors(): reads / writes `user_supervisor`
 7. [user_cell_repository.go](../../../7th-sense-server/internal/repository/user_cell_repository.go) → Delete(): reads / writes `user_cell`
 

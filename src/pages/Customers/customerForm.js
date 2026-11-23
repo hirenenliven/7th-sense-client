@@ -1,26 +1,18 @@
 import { CUSTOMER_ROLE_ID, DEFAULT_THEME, THEMES, USER_STATUS } from '@/constants/app'
 import { DEFAULT_COUNTRY, DEFAULT_TIME_ZONE, INDIA, getCountryCode, getCountryName, getDialCode, getStateCode, getStateName } from '@/constants/locations'
+import { ORGANIZATION_LEVELS } from '@/utils/organizationTree'
 import { normalizeTheme } from '@/utils/theme'
 import { ACCOUNT_KIND } from './accountPages'
 import { EMPTY_MACHINE_FILTER, MACHINE_FILTER_LEVELS, toMachineFilterPayload, toMachineFilterValues } from './machineFilter'
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, PATTERNS } from '@/utils/validators'
 import { z } from 'zod'
 
-// Filters the customer can use on their screens and reports (users API `filters`, user_filters table).
+// Filters the customer can use on their screens and reports (users API `filters`, user_profiles.filters; the levels machines are placed at).
 // Customers only: a user's machines are narrowed by the Access card's machine filter instead.
 // `value` is the filter name the API stores; this order is also the order they are sent in.
 // `icon` is the chip icon on the form.
-export const FILTER_OPTIONS = [
-  { value: 'country', label: 'Country', icon: 'bi-globe2' },
-  { value: 'state', label: 'State', icon: 'bi-map' },
-  { value: 'branch', label: 'Branch', icon: 'bi-diagram-3' },
-  { value: 'city', label: 'City', icon: 'bi-buildings' },
-  { value: 'location', label: 'Location', icon: 'bi-geo-alt' },
-  { value: 'shop', label: 'Shop', icon: 'bi-shop' },
-  { value: 'line', label: 'Line', icon: 'bi-distribute-vertical' },
-  { value: 'cell', label: 'Cell', icon: 'bi-grid-3x3-gap' },
-  { value: 'supervisor', label: 'Supervisor', icon: 'bi-person-badge' },
-]
+// The organization levels, top-down (utils/organizationTree.js).
+export const FILTER_OPTIONS = ORGANIZATION_LEVELS.map(({ filter, label, icon }) => ({ value: filter, label, icon }))
 
 export const FILTER_NAMES = FILTER_OPTIONS.map((option) => option.value)
 

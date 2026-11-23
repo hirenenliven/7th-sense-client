@@ -290,9 +290,10 @@ TimeLossCard.propTypes = {
   periodLabel: PropTypes.string.isRequired,
 }
 
-// Lines (or customers) side by side over the period, lowest availability first
+// Locations (the customer's filter levels; customers when several are in view) side by side over the
+// period, lowest availability first
 export function GroupsCard({ rows, byCustomer, periodLabel }) {
-  const noun = byCustomer ? 'Customer' : 'Line'
+  const noun = byCustomer ? 'Customer' : 'Location'
   const ranked = useMemo(() => [...rows].sort((a, b) => (a.availability ?? 0) - (b.availability ?? 0)), [rows])
   const columns = [
     { label: noun, sort: (row) => row.name },

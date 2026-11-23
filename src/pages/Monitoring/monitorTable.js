@@ -13,7 +13,7 @@ export const summaryShape = PropTypes.shape({
 })
 
 // Monitoring table columns: few and stacked so the table fits without sideways scroll (machine
-// with its number and line; model with brand / controller; connection with set-up status). Today's
+// with its number and location; model with brand / controller; connection with set-up status). Today's
 // OEE and cycles come from `summaries` (Map by machine id); machines without one sort last.
 export const monitorColumns = (showCustomer, summaries) => [
   { label: 'Machine', sort: (row) => row.name },

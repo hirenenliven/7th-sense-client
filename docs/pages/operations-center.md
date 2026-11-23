@@ -1,7 +1,7 @@
 # Operations Center
 
 - **Route:** `/operations-center` · **Component:** [OperationsCenter.jsx](../../src/pages/OperationsCenter/OperationsCenter.jsx) · **Auth:** protected (every logged-in role) · **Guard/Layout:** `ProtectedRoute` (session) · `MainLayout`
-- **Purpose:** One screen to see how the plant runs and decide what to do first: live fleet, OEE and its biggest loss, a ranked action queue, every machine by line, 7-day trends, the production plan, alarms and readiness. Sits beside [Home](home.md) for comparison ([ADR 0024](../adr/0024-operations-center-beside-home.md)).
+- **Purpose:** One screen to see how the plant runs and decide what to do first: live fleet, OEE and its biggest loss, a ranked action queue, every machine by location, 7-day trends, the production plan, alarms and readiness. Sits beside [Home](home.md) for comparison ([ADR 0024](../adr/0024-operations-center-beside-home.md)).
 - **Navigation:** Sidebar › Main › **Operations Center**. Tiles and rows open [Monitoring](monitoring-machines.md), a machine's [Productivity](productivity.md), the schedule or the master screen concerned.
 
 ## On page load
@@ -44,12 +44,12 @@ sequenceDiagram
 | Pulse | `oee`, day before from the trend | OEE, change in points against the day before (a whole day, labelled), A · P · Q bars, biggest loss = lowest factor |
 | Fleet tiles | `fleet`, `cycles`, `machines`, `plan` | Online, Producing (+ Rapid Mode), Downtime or Hold now, Cycles, Machines with a job, Parts ("No part count from the controllers" at 0) |
 | Action queue | `machines`, `alarms`, `fleet` | See below; top `ACTION_LIMIT` (8) |
-| Shop floor | `machines` + line from `GET /machines` | A tile per machine by line (customer · line for the superadmin on all customers), mode colour, time in mode, OEE, cycles; mode chips and search |
+| Shop floor | `machines` + location from `GET /machines` | A tile per machine by location (`locationLabel()`: the customer's filter levels, the line without filters; customer · location for the superadmin on all customers), mode colour, time in mode, OEE, cycles; mode chips and search |
 | OEE trend, Cycles per day | `/productivity/oee`, `/productivity/cycle-counts` | Same rules as Productivity |
 | Where the time went, Lowest OEE, Top alarms | `time`, `machines`, `alarms` | The Home cards |
 | Production plan | `machines` with `plannedQuantity`, schedules | Completed cycles against quantity (as the Virtual Screen's batch progress), least done first; `PLAN_LIMIT` (8) |
 | Parts per hour | `hourly` | Only when any part count arrived |
-| Readiness | machines, licences, shifts + counts | Warranties and licences ended or ending within 30 days, maintenance flag, machines without a line, no shift, no job; counts link to the master screens |
+| Readiness | machines, licences, shifts + counts | Warranties and licences ended or ending within 30 days, maintenance flag, machines without a location (`hasLocation()`), no shift, no job; counts link to the master screens |
 | Header | shifts, holidays | Current shift chip and a holiday / week off note, only with one company in view |
 
 ### Action queue rules
@@ -85,7 +85,7 @@ The date field (not after today) and, for the superadmin, the customer select ch
 - Nothing is estimated: figures are the server's or plain counts of its rows. The one calculation added is the change against the day before, and cycles / quantity.
 - Part counts are unreliable, so plan progress uses completed cycles and no "behind plan" alarm is raised from parts.
 - Dates use the day the server answered with. After midnight the page moves on at the next refresh.
-- The floor map's line comes from `GET /machines`; until that loads, or if it fails, machines show under "No line".
+- The floor map's location comes from `GET /machines`; until that loads, or if it fails, machines show under "No location".
 - The licence row links only for the superadmin, who alone can open that screen.
 - Shift and holiday are shown only with one company in view; several companies have different ones. Machine times use the browser's time zone, like Home.
 

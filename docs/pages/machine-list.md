@@ -32,7 +32,7 @@ sequenceDiagram
 
 **Steps**
 
-1. [MachineList.jsx](../../src/pages/Machines/MachineList.jsx) → [useMachines.js](../../src/pages/Machines/useMachines.js) → useEffect(): runs on load `getMachines()`; the list itself (search, customer filter, sort, paging, table / cards) is the shared [MachineBrowser.jsx](../../src/pages/Machines/MachineBrowser.jsx)
+1. [MachineList.jsx](../../src/pages/Machines/MachineList.jsx) → [useMachines.js](../../src/pages/Machines/useMachines.js) → useEffect(): runs on load `getMachines()`; the list itself (search, customer filter, location filter, sort, paging, table / cards) is the shared [MachineBrowser.jsx](../../src/pages/Machines/MachineBrowser.jsx)
 2. [machineService.js](../../src/services/machineService.js) → getMachines(): calls `GET /api/v1/machines`
 3. [machine_routes.go](../../../7th-sense-server/internal/routes/machine_routes.go) → `GET /v1/machines` → MachineHandler.GetAll
 4. [machine_handler.go](../../../7th-sense-server/internal/handler/machine_handler.go) → GetAll(): query userId; calls the service
@@ -83,6 +83,21 @@ sequenceDiagram
 **Rules & edge cases**
 
 - Superadmin only (server `superAdminOnly`, others 403).
+
+## Filter by location
+
+The toolbar of [MachineBrowser.jsx](../../src/pages/Machines/MachineBrowser.jsx) has a **Location** button (orange count of the levels picked) that opens a filter panel under it: a labelled select per level of the customer's filters, each option with its machine count, the result count ("12 of 40 machines") and Clear all; closed, the picks show as removable chips ([MachineLocationFilter.jsx](../../src/pages/Machines/MachineLocationFilter.jsx); levels from `customerFilters` on the machines, hierarchy order, [ADR 0028](../adr/0028-machine-location-fields-and-filters.md)). No API call: every machine of `GET /machines` carries its location path (server ADR 0025).
+
+1. [machineLocation.js](../../src/pages/Machines/machineLocation.js) → levelsOfFilters(): the levels of the list's company (customer, admin and members always; the superadmin only after picking a customer, since every customer has its own levels)
+2. locationFilterOptions(): each select offers the values the machines have under the levels picked above ("All states" = any)
+3. pickLocationFilter(): a pick fills the levels above it from that value's path and clears those below; clearing a level also drops the hidden levels it filled; matchesLocationFilter() keeps the machines under every level picked
+4. Changing the customer or **Clear filters** resets it.
+
+**Rules & edge cases**
+
+- Example: filters Country, State, Location → Country / State / Location selects: country-wise, state-wise or location-wise.
+- A customer without filters, or the superadmin on all customers, shows no location selects.
+- The **Location** column / card line is `locationLabel()`: the machine's names at its customer's levels ("India › Gujarat › Sanand plant"; the line when the customer has no filters). The search matches every name of the path.
 
 ## UI states
 

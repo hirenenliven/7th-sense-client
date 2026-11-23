@@ -23,6 +23,7 @@ import { getProductionSchedules } from '@/services/productionScheduleService'
 import { getShifts } from '@/services/shiftService'
 import { PICKER_LOCALE, formatClock12, shiftIsoDate } from '@/utils/dateTime'
 import { AlarmParetoCard, ExecutiveSummaryCard, GroupsCard, InsightsCard, NowCard, OutlookCard, TimeLossCard } from './IntelligencePanels'
+import { locationLabel } from '@/pages/Machines/machineLocation'
 import MachineHeatmap from './MachineHeatmap'
 import { DEFAULT_PERIOD, PERIODS, analyse, buildInsights, compareFigures, groupRows, outlookRows } from './intelligenceSettings'
 
@@ -100,7 +101,8 @@ function PlantIntelligence() {
     { refreshMs: SLOW_REFRESH_MS },
   )
   const setup = setupState.data
-  const lineOf = useMemo(() => new Map((setup?.machines ?? []).filter((machine) => machine.lineName).map((machine) => [machine.id, machine.lineName])), [setup])
+  // Each machine's location label (its customer's filter levels) for the heatmap and the groups card
+  const locationOf = useMemo(() => new Map((setup?.machines ?? []).filter(locationLabel).map((machine) => [machine.id, locationLabel(machine)])), [setup])
   const activeShifts = setup?.shifts?.filter((shift) => shift.status !== 'inactive') ?? null
   const activeHolidays = setup?.holidays?.filter((holiday) => holiday.status !== 'inactive') ?? null
   const shiftNow = today && oneCompany && activeShifts ? currentShift(activeShifts, today.serverTime) : null
@@ -174,7 +176,14 @@ function PlantIntelligence() {
           </Row>
         </Col>
         <Col>
-          <MachineHeatmap machines={analysis.machines} dates={dates} lineOf={lineOf} showCustomer={showCustomer} />
+          <MachineHeatmap
+            key={scopeUserId}
+            machines={analysis.machines}
+            dates={dates}
+            locationOf={locationOf}
+            setupMachines={oneCompany ? setup?.machines ?? [] : []}
+            showCustomer={showCustomer}
+          />
         </Col>
         <Col>
           <Row xs={1} className="g-3">
@@ -189,7 +198,7 @@ function PlantIntelligence() {
         <Col>
           <Row xs={1} className="g-3">
             <Col xl={7}>
-              <GroupsCard rows={groupRows(analysis.machines, lineOf, byCustomer)} byCustomer={byCustomer} periodLabel={periodLabel} />
+              <GroupsCard rows={groupRows(analysis.machines, locationOf, byCustomer)} byCustomer={byCustomer} periodLabel={periodLabel} />
             </Col>
             <Col xl={5}>
               <AlarmParetoCard alarms={analysis.alarms} dayCount={dates.length} periodLabel={periodLabel} />

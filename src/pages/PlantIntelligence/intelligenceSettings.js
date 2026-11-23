@@ -375,12 +375,12 @@ export const buildInsights = (analysis, periodLabel) =>
     .filter(Boolean)
     .sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity])
 
-// Lines compared (customers when several are in view): machines, how many ran, their average
+// Locations compared (machineLocation.js locationLabel; customers when several are in view): machines, how many ran, their average
 // availability (every machine has the same planned time, so a plain average) and cycles
-export const groupRows = (machines, lineOf, byCustomer) => {
+export const groupRows = (machines, locationOf, byCustomer) => {
   const groups = new Map()
   machines.forEach((machine) => {
-    const name = byCustomer ? machine.customerName || '—' : lineOf.get(machine.machineId) || 'No line'
+    const name = byCustomer ? machine.customerName || '—' : locationOf.get(machine.machineId) || 'No location'
     if (!groups.has(name)) groups.set(name, [])
     groups.get(name).push(machine)
   })

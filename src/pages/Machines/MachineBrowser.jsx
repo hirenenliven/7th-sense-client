@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { Alert, Button, Col, Form, InputGroup, Row, Table } from 'react-bootstrap'
 import PropTypes from 'prop-types'
 import Loader from '@/components/common/Loader'
@@ -11,7 +11,9 @@ import useTableSort from '@/hooks/useTableSort'
 import { modeTypeOf } from '@/constants/machines'
 import { newestFirst } from '@/utils/helpers'
 import MachineCard from './MachineCard'
+import MachineLocationFilter, { LocationFilterToggle } from './MachineLocationFilter'
 import MachineRow from './MachineRow'
+import { levelsOfFilters, locationLabel, locationNames, matchesLocationFilter } from './machineLocation'
 
 // With the mode shown (`withMode`), its label ("In Production", "Idle"…) is searched too
 const matchesSearch = (machine, term, withMode) =>
@@ -23,12 +25,13 @@ const matchesSearch = (machine, term, withMode) =>
     machine.modelName,
     machine.brandName,
     machine.controllerName,
-    machine.lineName,
+    ...locationNames(machine),
     withMode ? modeTypeOf(machine.modeId)?.label : null,
   ].some((value) => String(value ?? '').toLowerCase().includes(term))
 
 // The machine list shared by All Machines (set-up: Edit / Delete) and Monitoring › Machines
-// (Productivity / Health): search, customer filter (superadmin), sortable table or cards, paging.
+// (Productivity / Health): search, customer filter (superadmin), location filter (the customer's filter
+// levels, once the list is one company's: MachineLocationFilter), sortable table or cards, paging.
 // The page passes what each machine offers: `rowActions` (table; none = no Actions column),
 // `cardActions` (card header) and `cardFooter`, or its own card (`renderCard(machine, showCustomer)`).
 // `showMode` adds the Mode column (the mode the machine is in now). A page can also bring its own
@@ -58,6 +61,9 @@ function MachineBrowser({
 
   const [search, setSearchText] = useState(initialSearch)
   const [customerFilter, setCustomerFilter] = useState('')
+  const [locationFilter, setLocationFilter] = useState({})
+  const [locationOpen, setLocationOpen] = useState(false)
+  const locationPanelId = useId()
   const [pageSize, setPageSize] = useState(PAGE_SIZES[0])
   const [page, setPage] = useState(1)
 
@@ -75,13 +81,22 @@ function MachineBrowser({
     return [...byId].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name))
   }, [machines])
 
+  // The location filter needs one company: every customer has its own levels (its filters)
+  const companyMachines = useMemo(() => {
+    if (!isSuperadmin) return machines
+    return customerFilter ? machines.filter((machine) => String(machine.userId) === customerFilter) : []
+  }, [machines, isSuperadmin, customerFilter])
+  const locationLevels = useMemo(() => levelsOfFilters(companyMachines[0]?.customerFilters), [companyMachines])
+
   const matched = useMemo(() => {
     const term = search.trim().toLowerCase()
     return machines.filter(
       (machine) =>
-        (!customerFilter || String(machine.userId) === customerFilter) && (!term || matchesSearch(machine, term, showMode)),
+        (!customerFilter || String(machine.userId) === customerFilter) &&
+        matchesLocationFilter(machine, locationFilter) &&
+        (!term || matchesSearch(machine, term, showMode)),
     )
-  }, [machines, search, customerFilter, showMode])
+  }, [machines, search, customerFilter, locationFilter, showMode])
   // Latest entry first (a row just added shows on top)
   const filtered = useMemo(() => newestFirst(matched), [matched])
 
@@ -94,7 +109,7 @@ function MachineBrowser({
     ...(isSuperadmin ? [{ label: 'Customer', sort: (row) => row.customerName }] : []),
     { label: 'Model', sort: (row) => row.modelName },
     { label: 'Brand / Controller', sort: (row) => [row.brandName, row.controllerName].filter(Boolean).join(' ') },
-    { label: 'Line', sort: (row) => row.lineName },
+    { label: 'Location', sort: (row) => locationLabel(row) },
     { label: 'Installed', sort: (row) => row.installationDate },
     ...(showMode ? [{ label: 'Mode', sort: (row) => modeTypeOf(row.modeId)?.label ?? '' }] : []),
     { label: 'Connection', sort: (row) => (row.onlineStatus ? 1 : 0) },
@@ -109,6 +124,7 @@ function MachineBrowser({
   const clearFilters = () => {
     setSearch('')
     setCustomerFilter('')
+    setLocationFilter({})
     setPage(1)
   }
 
@@ -154,6 +170,7 @@ function MachineBrowser({
             value={customerFilter}
             onChange={(event) => {
               setCustomerFilter(event.target.value)
+              setLocationFilter({})
               setPage(1)
             }}
             aria-label="Filter by customer"
@@ -166,7 +183,30 @@ function MachineBrowser({
             ))}
           </Form.Select>
         )}
+        {locationLevels.length > 0 && (
+          <LocationFilterToggle
+            levels={locationLevels}
+            value={locationFilter}
+            open={locationOpen}
+            onToggle={() => setLocationOpen((open) => !open)}
+            controls={locationPanelId}
+          />
+        )}
       </div>
+
+      <MachineLocationFilter
+        id={locationPanelId}
+        machines={companyMachines}
+        levels={locationLevels}
+        value={locationFilter}
+        open={locationOpen}
+        shown={filtered.length}
+        total={companyMachines.length}
+        onChange={(next) => {
+          setLocationFilter(next)
+          setPage(1)
+        }}
+      />
 
       <div className="ts-table-panel">
         {view === 'cards' && !pageRows.length && <NoResults message={noResults} onClear={clearFilters} />}
