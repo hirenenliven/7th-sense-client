@@ -1,0 +1,9 @@
+# Kept out of the Docker build context (Dockerfile)
+.git
+.env
+.env.local
+node_modules
+dist
+dist-theme
+graphify-out
+7thsense-ui-review.html

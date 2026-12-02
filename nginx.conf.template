@@ -1,0 +1,46 @@
+# nginx config of the client image (Dockerfile). start-nginx.ps1 replaces ${API_UPSTREAM}
+# and writes conf\nginx.conf. Keep this file plain ASCII.
+worker_processes 1;
+
+events {
+    worker_connections 1024;
+}
+
+http {
+    include       mime.types;
+    default_type  application/octet-stream;
+    client_max_body_size 50m;
+
+    map $http_upgrade $connection_upgrade {
+        default upgrade;
+        ''      close;
+    }
+
+    server {
+        listen 80;
+        server_name _;
+        root  html;
+        index index.html;
+
+        # API, live-data socket, Swagger UI, mode chart page and health check -> Go server.
+        # The API sends no CORS headers, so the app and /api must share one address (like the Vite proxy in dev).
+        location ~ ^/(api|api-docs|mode-chart|health) {
+            proxy_pass http://${API_UPSTREAM};
+            # Keep the browser's Host header WITH the port: the server's CSRF check
+            # compares Origin with Host, otherwise every POST/PUT/DELETE gets 403.
+            proxy_set_header Host $http_host;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+            # WebSocket for Socket.IO (/api/v1/socket.io/)
+            proxy_http_version 1.1;
+            proxy_set_header Upgrade $http_upgrade;
+            proxy_set_header Connection $connection_upgrade;
+            proxy_read_timeout 3600s;
+        }
+
+        # React Router: any other path loads index.html
+        location / {
+            try_files $uri $uri/ /index.html;
+        }
+    }
+}

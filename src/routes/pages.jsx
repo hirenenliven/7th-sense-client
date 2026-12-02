@@ -21,6 +21,10 @@ const MachineList = lazy(() => import('@/pages/Machines/MachineList'))
 const AddMachine = lazy(() => import('@/pages/Machines/AddMachine'))
 // Operations › Monitoring: one page (machine list, then a machine's Productivity / Machine Health)
 const MonitoringPage = lazy(() => import('@/pages/Monitoring/MonitoringPage'))
+// Operations › Reports: OEE, Downtime and Production reports (GET /reports/*)
+const OeeReport = lazy(() => import('@/pages/Reports/OeeReport'))
+const DowntimeReport = lazy(() => import('@/pages/Reports/DowntimeReport'))
+const ProductionReport = lazy(() => import('@/pages/Reports/ProductionReport'))
 const ClienteleList = lazy(() => import('@/pages/Clienteles/ClienteleList'))
 const ShiftSetup = lazy(() => import('@/pages/Shifts/ShiftSetup'))
 const BreakSetup = lazy(() => import('@/pages/Breaks/BreakSetup'))
@@ -91,6 +95,10 @@ export const PAGES = [
   { path: ROUTES.MACHINE_TOOLS, element: <MonitoringPage /> },
   { path: ROUTES.MACHINE_TOOL_LIFE, element: <MonitoringPage /> },
   { path: ROUTES.MACHINE_VIRTUAL_SCREEN, element: <MonitoringPage /> },
+  // Reports: every user, for the machines the server returns them (the superadmin may pick a customer)
+  { path: ROUTES.REPORT_OEE, element: <OeeReport /> },
+  { path: ROUTES.REPORT_DOWNTIME, element: <DowntimeReport /> },
+  { path: ROUTES.REPORT_PRODUCTION, element: <ProductionReport /> },
   // Clientele and parts: everyone reads their company's; managers add, edit and delete
   { path: ROUTES.CLIENTELES, element: <ClienteleList /> },
   { path: ROUTES.PARTS, element: <PartList /> },

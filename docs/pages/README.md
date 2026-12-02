@@ -38,6 +38,16 @@ API request / response schemas live in the server API docs: [openapi.yaml](../..
 | Add / edit production schedule | `/production/schedule/add` · `/production/schedule/:id/edit` | Yes | managers | [production-schedule-form.md](production-schedule-form.md) |
 | Operator wise production schedule | `/production/operator-schedule` | Yes | every logged-in role | [operator-schedule.md](operator-schedule.md) |
 
+## Operations › Reports
+
+One flow doc for the three reports (shared filters, page shell and tables, [ReportParts.jsx](../../src/pages/Reports/ReportParts.jsx)).
+
+| Page | Route | Auth required | Roles | Flow doc |
+|---|---|---|---|---|
+| OEE Report | `/reports/oee` | Yes | every logged-in role | [reports.md](reports.md) |
+| Downtime Report | `/reports/downtime` | Yes | every logged-in role | [reports.md](reports.md) |
+| Production Report | `/reports/production` | Yes | every logged-in role | [reports.md](reports.md) |
+
 ## Operations › Monitoring
 
 One page, [MonitoringPage.jsx](../../src/pages/Monitoring/MonitoringPage.jsx): the machine list, then a picked machine ([MonitoringMachine.jsx](../../src/pages/Monitoring/MonitoringMachine.jsx)) with a back arrow and its Productivity / Machine Health / Tool List / Tool Life / Virtual Screen tabs (`constants/monitoring.js`), each tab its own route with the machine id. Sidebar: one top-level Monitoring item in Operations. See [ADR 0019](../adr/0019-monitoring-machine-view.md).
