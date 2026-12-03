@@ -45,7 +45,7 @@ function Fact({ label, children }) {
 
 Fact.propTypes = { label: PropTypes.string.isRequired, children: PropTypes.node }
 
-// Machines › Diagnostics › PLC variables (server ADR 0021): what the OPC UA PLC reader does for this
+// Machines › Diagnostics › PLC variables (server ADR 0034): what the PLC reader (Fanuc and Siemens) does for this
 // machine — its connection and verdict from GET /machines/{id}/diagnostics (`plc`) — and every PLC
 // variable as a card, like the snapshot variables: tick the ones to receive over the live socket,
 // with its own Live socket switch and interval. Its useMachineLive is merged with the snapshot
@@ -124,7 +124,7 @@ function DiagnosticsPlcVariables({ machineId, plc, liveEnabled }) {
 
   return (
     <ChartCard
-      title="PLC variables (OPC UA)"
+      title="PLC variables"
       subtitle={`${pickableCodes.length} of ${plc.variables.length} subscribed · ${codes.length} picked for the live socket · ${plc.endpoint}`}
       icon="bi-diagram-3"
       actions={

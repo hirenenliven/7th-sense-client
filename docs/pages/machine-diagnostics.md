@@ -113,7 +113,7 @@ Each variable is a card: its value large, what its data is doing, its address, l
 - The network test runs on opening, on **Run checks again** and on **Check machine**, never on a timer. The rest reloads every 5 s and on any alarm, emergency or cycle event.
 - With no readable variable the list opens on all variables, so each reason shows.
 
-## PLC variables (OPC UA)
+## PLC variables
 
 ```mermaid
 sequenceDiagram
@@ -123,13 +123,15 @@ sequenceDiagram
   participant Socket as useMachineLive
   participant API as Go router (/api/v1)
   participant Diagnostics as MachineDiagnosticsService
-  participant Board as opcua.StatusBoard
-  participant Worker as PLC worker (OPC UA)
-  participant Machine as Siemens NCU (OPC UA)
-  Worker->>Machine: connect, subscribe to every PLC node ID
-  Machine-->>Worker: changed values (each publish)
-  Worker->>Machine: read the nodes refused for lack of room (every PLC_POLL_INTERVAL_MS)
-  Worker->>Board: state, node statuses, last change
+  participant Board as plc.StatusBoard
+  participant Worker as PLC worker
+  participant DLL as CncCommunication.dll (ReadAnyBitData)
+  participant Machine as Fanuc / Siemens controller
+  Worker->>DLL: ReadAnyBitData(ip, port, login, every PLC variable's code + node ID) once
+  DLL->>Machine: connect, watch the nodes
+  Machine-->>DLL: values
+  DLL-->>Worker: onValue(code, node ID, value, status): first value, then every change
+  Worker->>Board: state, node statuses, last change (only what changed)
   User->>Page: opens the machine's diagnostics
   Page->>API: GET /machines/{id}/diagnostics (every 5 s)
   API->>Diagnostics: GetDiagnostics() → plcSection()
@@ -141,12 +143,12 @@ sequenceDiagram
   Socket-->>Page: live PLC values
 ```
 
-1. [DiagnosticsPlcVariables.jsx](../../src/pages/MachineDiagnostics/DiagnosticsPlcVariables.jsx) → the "PLC variables (OPC UA)" card below the snapshot variables: connection chip, the server's verdict (`plc.status` / `message` / `hint`), facts (endpoint, security mode · policy, connected since, last value change, changes received, last error) and a card per PLC variable, the same card as the snapshot variables ([DiagnosticsVariableCard.jsx](../../src/pages/MachineDiagnostics/DiagnosticsVariableCard.jsx)): code / name, a tick to receive it live, value large (flashes on change), Data state, node ID, last change (time · count), last stored; a refused or turned-off variable shows why instead of a value.
+1. [DiagnosticsPlcVariables.jsx](../../src/pages/MachineDiagnostics/DiagnosticsPlcVariables.jsx) → the "PLC variables" card below the snapshot variables: connection chip, the server's verdict (`plc.status` / `message` / `hint`), facts (endpoint, security mode · policy, connected since, last value change, changes received, last error) and a card per PLC variable, the same card as the snapshot variables ([DiagnosticsVariableCard.jsx](../../src/pages/MachineDiagnostics/DiagnosticsVariableCard.jsx)): code / name, a tick to receive it live, value large (flashes on change), Data state, node ID, last change (time · count), last stored; a refused or turned-off variable shows why instead of a value.
 2. Its own toolbar, like the snapshot variables: **Live socket** switch, interval, **Pick all** / **Pick none** (every subscribed PLC variable is picked at first; only `subscribed` ones can be ticked, the socket answers others as unknown), search, status filter and category. It calls `useMachineLive` itself with the picked PLC codes, only while the PLC reader is connected; [liveSocket.js](../../src/services/liveSocket.js) merges it with the snapshot variables' into one `subscribe` per machine, at the shorter of the two intervals.
 3. [diagnosticsSettings.js](../../src/pages/MachineDiagnostics/diagnosticsSettings.js) → `PLC_STATE_LOOK` (Connected / Connecting / Not connected / Nothing to read / Not read / Not reported), `plcVariableState()` (Turned off, the controller's node status such as `BadNodeIdUnknown`, Last known, No data, Updating, Steady, No value yet).
-4. Server: [machine_diagnostics_plc.go](../../../7th-sense-server/internal/service/machine_diagnostics_plc.go) → `plcSection()`, `plcVerdict()`, `plcErrorHint()` (login, certificate, endpoint, network); the PLC reader: [plc_worker.go](../../../7th-sense-server/internal/monitor/plc_worker.go), [connection.go](../../../7th-sense-server/internal/opcua/connection.go) (server ADR 0021). A node the controller has no room to monitor (`BadTooManyMonitoredItems`) is read instead every `PLC_POLL_INTERVAL_MS` and shows like a subscribed one, its values up to that interval late (server ADR 0023).
+4. Server: [machine_diagnostics_plc.go](../../../7th-sense-server/internal/service/machine_diagnostics_plc.go) → `plcSection()`, `plcVerdict()`, `plcErrorHint()` (login, certificate, endpoint, network); the PLC reader: [plc_worker.go](../../../7th-sense-server/internal/monitor/plc_worker.go), [variable_subscription.go](../../../7th-sense-server/internal/cnc/variable_subscription.go) (server ADR 0034): the machine's PLC variables are subscribed once through the CNC DLL's `ReadAnyBitData`, which pushes each value when it changes; nothing is polled. Security policy stays empty (the DLL does not report it). `PLC_ENABLED` is off by default until the DLL with `ReadAnyBitData` is installed.
 
-- Only Siemens machines are read over OPC UA (`plc.supported`); on others the card says so and lists no live values. PLC variables appear only here, not in the snapshot variables.
+- Fanuc and Siemens machines are read (`plc.supported`); on other controllers the card says so and lists no live values. PLC variables appear only here, not in the snapshot variables.
 - Filters: search (code, name, node ID), All / Subscribed / Refused or off, category.
 - The PLC and snapshot sections have their own Live socket switch and picks; turning one off does not stop the other. Both share one socket subscription, so its interval is the shorter one picked.
 
@@ -163,7 +165,7 @@ sequenceDiagram
 |---|---|---|---|
 | GET | `/api/v1/machines/{id}/diagnostics` | On page load, every 5 s | [Swagger](http://localhost:8080/api-docs/index.html#/Machines/getMachineDiagnostics) · [openapi.yaml](../../../7th-sense-server/docs/api/openapi.yaml) |
 | GET | `/api/v1/machines/{id}/diagnostics/network` | On page load · Run checks again · Check machine | [Swagger](http://localhost:8080/api-docs/index.html#/Machines/checkMachineNetwork) · [openapi.yaml](../../../7th-sense-server/docs/api/openapi.yaml) |
-| WS | `/api/v1/socket.io/` | Watch variables live · PLC variables (OPC UA) | [live-socket-events.md](../../../7th-sense-server/docs/live-socket-events.md) |
+| WS | `/api/v1/socket.io/` | Watch variables live · PLC variables | [live-socket-events.md](../../../7th-sense-server/docs/live-socket-events.md) |
 
 ## State & storage
 
@@ -176,5 +178,5 @@ sequenceDiagram
 ## Decisions
 
 - [Server ADR 0013: Machine diagnostics from what the collector recorded](../../../7th-sense-server/docs/adr/0013-machine-diagnostics-from-collector-evidence.md)
-- [Server ADR 0021: Read PLC variables over OPC UA with gopcua](../../../7th-sense-server/docs/adr/0021-opcua-plc-reader-gopcua.md)
+- [Server ADR 0034: Subscribe PLC variables through the CNC DLL's ReadAnyBitData](../../../7th-sense-server/docs/adr/0034-plc-variables-through-dll-readanybitdata.md) (supersedes ADR 0021)
 - [Client ADR index](../adr/README.md)

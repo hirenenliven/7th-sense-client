@@ -31,7 +31,7 @@ function Fact({ label, children }) {
 
 // Machines › a machine › Diagnostics, for the superadmin: when a customer reports a problem, checks
 // in order whether this machine's data reaches the server and the screen, and says what is wrong:
-// set-up, collector, IP, port, controller, mode, variables and socket, then the OPC UA PLC reader's
+// set-up, collector, IP, port, controller, mode, variables and socket, then the PLC reader's
 // section (DiagnosticsPlcVariables, server ADR 0021). GET /machines/{id}/diagnostics
 // reloads every few seconds; the network test runs on opening, on Run checks again and on Check machine
 // (MachinePowerCheck: is the machine on, or is its IP or port closed). See server ADR 0013.

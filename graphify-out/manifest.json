@@ -1050,9 +1050,9 @@
     "semantic_hash": "ee8d24ea8c806653a5439915c56bacac"
   },
   "CLAUDE.md": {
-    "mtime": 1796192746.1860707,
-    "seen": 1796192811.1424308,
-    "ast_hash": "f3725a812345c07ecbbf7dde5e615c99",
+    "mtime": 1796212161.8016381,
+    "seen": 1796212211.5664725,
+    "ast_hash": "488ba254c5187555b13347ec7a32d7b0",
     "semantic_hash": ""
   },
   "README.md": {
@@ -2100,27 +2100,27 @@
     "semantic_hash": ""
   },
   "src/pages/MachineDiagnostics/MachineDiagnostics.jsx": {
-    "mtime": 1795153867.483499,
-    "seen": 1795153929.970443,
-    "ast_hash": "0a64cf0f8cb9e8b8445310c9861a3f5d",
+    "mtime": 1796210855.5621989,
+    "seen": 1796210988.887844,
+    "ast_hash": "def707e4bb7a0119530fd30f7c45da71",
     "semantic_hash": ""
   },
   "src/pages/MachineDiagnostics/diagnosticsSettings.js": {
-    "mtime": 1795067128.7488556,
-    "seen": 1795067485.9825687,
-    "ast_hash": "8635acde819dd0bee89a6c044e6287ae",
+    "mtime": 1796210855.5611632,
+    "seen": 1796210988.887848,
+    "ast_hash": "0e2b8ed27178233ffa4c2788b51debb9",
     "semantic_hash": ""
   },
   "src/services/machineDiagnosticsService.js": {
-    "mtime": 1795067176.1958225,
-    "seen": 1795067485.9828432,
-    "ast_hash": "04f54f1c971d0f1686ac30d76f5d39f3",
+    "mtime": 1796210855.5821874,
+    "seen": 1796210988.8881073,
+    "ast_hash": "b5318bae3572271904963a406859df0a",
     "semantic_hash": ""
   },
   "docs/pages/machine-diagnostics.md": {
-    "mtime": 1795153910.2742856,
-    "seen": 1795153929.9709024,
-    "ast_hash": "68e0d2879150d2cedb7be645fdcbd92a",
+    "mtime": 1796210855.599373,
+    "seen": 1796210988.8882642,
+    "ast_hash": "aecca0209a98bcd22862cc6ab3954d5c",
     "semantic_hash": ""
   },
   "docs/adr/0026-plant-intelligence-owner-dashboard.md": {
@@ -2334,9 +2334,9 @@
     "semantic_hash": ""
   },
   "src/pages/MachinePlcVariables/MachinePlcVariables.jsx": {
-    "mtime": 1795081839.0697541,
-    "seen": 1795150020.5970957,
-    "ast_hash": "fe2e62f1b906d43ffbaf9377351f18e9",
+    "mtime": 1796210855.5590022,
+    "seen": 1796210988.887862,
+    "ast_hash": "5d6b6bfbb7e760072b00c29882dd6fa5",
     "semantic_hash": ""
   },
   "src/pages/MachinePlcVariables/PlcVariableRow.jsx": {
@@ -2346,27 +2346,27 @@
     "semantic_hash": ""
   },
   "src/pages/MachinePlcVariables/plcVariableSettings.js": {
-    "mtime": 1795073436.4623697,
-    "seen": 1795073723.7039855,
-    "ast_hash": "78da2ef454749847d7b15af8260bd2db",
+    "mtime": 1796212090.3926618,
+    "seen": 1796212211.5661714,
+    "ast_hash": "59c0946c7fd51dd0636b5935754b5e8e",
     "semantic_hash": ""
   },
   "src/services/machinePlcVariableService.js": {
-    "mtime": 1795073412.493003,
-    "seen": 1795073723.7042506,
-    "ast_hash": "2b07ce81b810f402cdee2ecedcb4b376",
+    "mtime": 1796210855.598332,
+    "seen": 1796210988.888112,
+    "ast_hash": "6dfb453b3943eabef25063f965a1f6b3",
     "semantic_hash": ""
   },
   "docs/pages/machine-plc-variables.md": {
-    "mtime": 1795153243.940652,
-    "seen": 1795153929.9709096,
-    "ast_hash": "2c7a376c569ac065104d83609359b402",
+    "mtime": 1796212161.7990632,
+    "seen": 1796212211.5665705,
+    "ast_hash": "fbacb7b107ff44901a9fe16994f82d05",
     "semantic_hash": ""
   },
   "src/pages/MachineDiagnostics/DiagnosticsPlcVariables.jsx": {
-    "mtime": 1795153862.5242639,
-    "seen": 1795153929.970435,
-    "ast_hash": "e1d4748a9d37d8af9c7f8acd5e19ca76",
+    "mtime": 1796210855.5601246,
+    "seen": 1796210988.8878372,
+    "ast_hash": "ed9a286072c4ba61fe7d2ec2d480728e",
     "semantic_hash": ""
   },
   "src/pages/MachineDiagnostics/DiagnosticsVariableCard.jsx": {

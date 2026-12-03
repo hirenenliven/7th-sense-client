@@ -1,17 +1,20 @@
 // Settings of the PLC node IDs page (MachinePlcVariables.jsx).
 
-// Mirrors the server (dto.UpdatePlcNodeIDRequest): an OPC UA node id, e.g. "ns=2;s=/Random/Plc/DB3300.DBX3.0"
-const NODE_ID_PATTERN = /^(ns=\d+;)?[sigb]=\S.*$/
+// Mirrors the server (dto.UpdatePlcNodeIDRequest): a Siemens node id ("ns=2;s=/Random/Plc/DB3300.DBX3.0"
+// or a path "/PLC/I4.0") or a Fanuc PMC bit address (area letter, byte, bit 0-7: "F0.7")
+const NODE_ID_PATTERNS = [/^(ns=\d+;)?[sigb]=\S.*$/, /^\/\S+$/, /^[GFYXARTKCDMNEZ]\d{1,5}\.[0-7]$/]
 const NODE_ID_MAX_LENGTH = 255
 
-export const NODE_ID_EXAMPLE = 'ns=2;s=/Random/Plc/DB3300.DBX3.0'
+export const NODE_ID_EXAMPLE = '/PLC/I4.0 (Siemens) or F0.7 (Fanuc)'
 
 // The message for a typed node id, '' when the server would take it
 export const nodeIdError = (value) => {
   const nodeId = value.trim()
   if (!nodeId) return 'Please enter node ID'
   if (nodeId.length > NODE_ID_MAX_LENGTH) return `Node ID must be at most ${NODE_ID_MAX_LENGTH} characters`
-  if (!NODE_ID_PATTERN.test(nodeId)) return `Please enter a valid OPC UA node ID, e.g. ${NODE_ID_EXAMPLE}`
+  if (!NODE_ID_PATTERNS.some((pattern) => pattern.test(nodeId))) {
+    return 'Please enter a valid node ID: Siemens e.g. /PLC/I4.0 or ns=2;s=/Random/Plc/DB3300.DBX3.0, Fanuc bit address e.g. F0.7'
+  }
   return ''
 }
 
@@ -56,13 +59,13 @@ export const statusHint = (status) => STATUS_HINTS[status] ?? (status?.startsWit
 // The node id a row reads now: the typed one while editing, else the saved one
 export const currentNodeId = (row, draft) => (draft !== undefined ? draft : row.nodeId).trim()
 
-// The OPC UA PLC reader's worker state (reader.state, server opcua.State*)
+// The PLC reader's worker state (reader.state, server plc.State*)
 export const READER_STATE = { CONNECTED: 'connected', CONNECTING: 'connecting', FAILED: 'failed', NO_VARIABLES: 'no_variables' }
 
 // What the page says about the PLC reader as a whole
 export const readerLook = (reader) => {
   if (!reader.enabled) return { tone: 'neutral', label: 'PLC reader off', title: 'PLC_ENABLED is off on the server.' }
-  if (!reader.supported) return { tone: 'neutral', label: 'Not read over OPC UA', title: 'PLC variables are read over OPC UA from Siemens controllers only.' }
+  if (!reader.supported) return { tone: 'neutral', label: 'Not read', title: 'PLC variables are read from Fanuc and Siemens controllers only.' }
   if (reader.state === READER_STATE.CONNECTED) return { tone: 'good', label: 'PLC reader connected' }
   if (reader.state === READER_STATE.CONNECTING) return { tone: 'info', label: 'PLC reader connecting' }
   if (reader.state === READER_STATE.NO_VARIABLES) return { tone: 'neutral', label: 'Nothing to read', title: 'No active PLC variable has a node ID.' }

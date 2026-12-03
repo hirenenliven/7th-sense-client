@@ -23,7 +23,7 @@ export const resetMachinePlcVariable = async (machineId, variableId) => unwrap(a
 // Every variable reads its default node id again. Returns the list as getMachinePlcVariables.
 export const resetMachinePlcVariables = async (machineId) => unwrap(await apiClient.delete(path(machineId)))
 
-// Reads node ids (saved or only typed, at most 100) once from the machine over OPC UA, nothing stored:
+// Reads node ids (saved or only typed, at most 100) once from the machine through the server's DLL, nothing stored:
 // { endpoint, securityMode, securityPolicy, tested, connected, message, hint, testedAt, durationMs,
 // results: [{ nodeId, ok, status, value, valueType, sourceTime }] }
 export const testMachinePlcNodeIds = async (machineId, nodeIds) =>

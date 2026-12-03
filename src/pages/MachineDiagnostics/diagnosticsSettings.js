@@ -159,7 +159,7 @@ export const formatValue = (value, unit) => {
   return unit ? `${text} ${unit}` : text
 }
 
-// The OPC UA PLC reader's connection (diagnostics.plc.state, server ADR 0021)
+// The PLC reader's connection (diagnostics.plc.state, server ADR 0034)
 export const PLC_STATE = { CONNECTED: 'connected', CONNECTING: 'connecting', FAILED: 'failed', NO_VARIABLES: 'no_variables', OFF: 'off', NOT_REPORTED: 'not_reported' }
 
 export const PLC_STATE_LOOK = {
@@ -178,7 +178,7 @@ export const PLC_FILTERS = [
 ]
 
 // What a PLC variable's row says about its data: the controller's node status first, then what the
-// socket shows. Unchanged is not a fault: OPC UA only sends changes.
+// socket shows. Unchanged is not a fault: the DLL only sends changes.
 export const plcVariableState = ({ variable, value, changes, connected }) => {
   if (!variable.enabled) return { tone: 'neutral', label: 'Turned off', title: 'Turned off for this machine (machine_variables).' }
   if (variable.nodeStatus) return { tone: 'critical', label: variable.nodeStatus, title: 'What the controller answered for this node ID.' }

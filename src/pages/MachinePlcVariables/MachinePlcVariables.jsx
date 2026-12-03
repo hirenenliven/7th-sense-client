@@ -61,12 +61,12 @@ const withoutKeys = (drafts, ids) => {
 }
 
 // Machines › a machine › PLC node IDs, for the superadmin (server ADR 0020): every PLC variable (a
-// plc address in cnc_variable_addresses for any controller) with the OPC UA node id the machine reads
+// plc address in cnc_variable_addresses for any controller) with the node id the machine reads
 // it from. A variable reads its default (the controller's own, else the Siemens one: PLC defaults
 // exist for Siemens only) until it is given the machine's own; the node id is edited in the row (Enter
 // saves, Esc undoes), Save changes saves every edited row, and Reset puts one or all back on the
 // default. The collector reloads the machine's variables after each save. Test reads node ids (saved
-// or typed) once from the machine over OPC UA, nothing stored; the Live value column shows each
+// or typed) once from the machine through the server's DLL, nothing stored; the Live value column shows each
 // variable's value from the socket and whether the PLC reader reads its saved node id.
 function MachinePlcVariables() {
   const { id } = useParams()
@@ -482,7 +482,7 @@ function MachinePlcVariables() {
               </span>
               <p className="ts-note mb-0 ms-lg-2">
                 Type a node ID and press Enter to save it for this machine; Esc undoes. Test (<i className="bi bi-play-circle" aria-hidden="true" />) reads the node ID in the
-                box once from the machine, saved or not, so a node ID can be tried before it is saved. Live value is what the PLC reader receives now (Siemens machines, OPC UA).
+                box once from the machine, saved or not, so a node ID can be tried before it is saved. Live value is what the PLC reader receives now (Fanuc and Siemens machines).
               </p>
             </div>
           )}

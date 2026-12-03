@@ -1,7 +1,7 @@
 # Machine PLC node IDs
 
 - **Route:** `/machines/:id/plc-variables` · **Component:** [MachinePlcVariables.jsx](../../src/pages/MachinePlcVariables/MachinePlcVariables.jsx) · **Auth:** protected · **Roles:** superadmin only · **Guard/Layout:** `ProtectedRoute` (session) + role guard · `MainLayout`
-- **Purpose:** Every PLC variable has a default OPC UA node ID, but machines are wired differently. Here the superadmin sees every PLC variable for one machine — **Default** (no node ID of its own, reads the default) or **Updated** (the machine's own) — and changes it in place. A variable without its own node ID always follows the default. **Test** reads a node ID (saved or only typed) once from the machine and shows its value in the row, and **Live value** shows what the PLC reader receives now, so a node ID that brings no value can be changed and tried on the spot.
+- **Purpose:** Every PLC variable has a default node ID (a Siemens node ID; a Fanuc machine takes a PMC bit address such as `F0.7` in the same field), but machines are wired differently. Here the superadmin sees every PLC variable for one machine — **Default** (no node ID of its own, reads the default) or **Updated** (the machine's own) — and changes it in place. A variable without its own node ID always follows the default. **Test** reads a node ID (saved or only typed) once from the machine and shows its value in the row, and **Live value** shows what the PLC reader receives now, so a node ID that brings no value can be changed and tried on the spot.
 - **Navigation:** Sidebar › Operations › [All Machines](machine-list.md) → a machine's **PLC node IDs** action (table and cards; superadmin only). **Machine list** goes back.
 
 ## On page load
@@ -25,7 +25,7 @@ sequenceDiagram
   PlcService->>PlcService: MachineService.GetByID (404 when unknown)
   PlcService->>Repository: FindAll(machineId)
   Repository->>DB: cnc_variables + cnc_variable_addresses (plc, engine, version) + machine_variables
-  PlcService->>PlcService: withReader(): engine (Siemens?), opcua.StatusBoard (reader state, node answers)
+  PlcService->>PlcService: withReader(): engine (Siemens?), plc.StatusBoard (reader state, node answers)
   PlcService-->>Page: machineName, controllerName, counts, reader, variables (nodeStatus, readerNodeId, readerStatus)
   Page->>Page: useMachineLive(the page's codes) when the reader reads this machine
   Page-->>User: chips (total · updated · default · reader), table of variables with live values
@@ -34,7 +34,7 @@ sequenceDiagram
 1. [MachinePlcVariables.jsx](../../src/pages/MachinePlcVariables/MachinePlcVariables.jsx) → loads the list once (no timer); keeps typed node IDs in `drafts` (variable id → text) across pages and filters.
 2. [machine_plc_variable_routes.go](../../../7th-sense-server/internal/routes/machine_plc_variable_routes.go) → `superAdminOnly`; [machine_plc_variable_handler.go](../../../7th-sense-server/internal/handler/machine_plc_variable_handler.go) → GetAll().
 3. [machine_plc_variable_service.go](../../../7th-sense-server/internal/service/machine_plc_variable_service.go) → GetAll(): the machine must exist (`MachineService.GetByID`).
-4. [machine_plc_variable_service.go](../../../7th-sense-server/internal/service/machine_plc_variable_service.go) → withReader(): `reader` = `{enabled (PLC_ENABLED), supported (Siemens), state, lastError}` and per variable `readerNodeId` (the node ID the PLC reader subscribed to) and `readerStatus` (the controller's refusal, e.g. BadNodeIdUnknown), from the in-memory `opcua.StatusBoard` the PLC workers write (server ADR 0021). A node refused only for lack of room (`BadTooManyMonitoredItems`) is read instead every `PLC_POLL_INTERVAL_MS`, so its `readerStatus` stays empty (server ADR 0023).
+4. [machine_plc_variable_service.go](../../../7th-sense-server/internal/service/machine_plc_variable_service.go) → withReader(): `reader` = `{enabled (PLC_ENABLED), supported (Fanuc or Siemens), state, lastError}` and per variable `readerNodeId` (the node ID the PLC reader subscribed to) and `readerStatus` (the controller's refusal, e.g. BadNodeIdUnknown), from the in-memory `plc.StatusBoard` the PLC workers write (server ADR 0034: the machine's node IDs subscribed once through the CNC DLL's `ReadAnyBitData`, which pushes every change).
 5. [machine_plc_variable_repository.go](../../../7th-sense-server/internal/repository/machine_plc_variable_repository.go) → FindAll(): a variable is listed when it has a `plc` address in `cnc_variable_addresses` for any engine; the default is the best `plc` address in `cnc_variable_addresses`: the machine's own CNC engine and controller version first, else another engine's (PLC defaults exist for Siemens only, so a Fanuc machine reads the Siemens node IDs by default) (`plcDefaultOrder`). The collector ranks plc addresses the same way, so the page shows the node ID it uses. The machine's own node ID is its `machine_variables` row with source `plc`.
 
 ## Change a node ID
@@ -53,7 +53,7 @@ sequenceDiagram
   participant DB as PostgreSQL
   participant Collector as CNC collector
   User->>Row: types a node ID, Enter (or ✓ / Save N changes)
-  Row->>Row: nodeIdError(): required, ≤ 255, OPC UA form
+  Row->>Row: nodeIdError(): required, ≤ 255, Siemens node ID or Fanuc bit address
   Row->>Page: onSave(row, draft)
   Page->>Service: updateMachinePlcVariable(id, variableId, nodeId)
   Service->>API: PUT /machines/{id}/plc-variables/{variableId} {nodeId}
@@ -71,7 +71,7 @@ sequenceDiagram
 ```
 
 1. [PlcVariableRow.jsx](../../src/pages/MachinePlcVariables/PlcVariableRow.jsx) → the node ID is an input in the row: **Enter** saves, **Esc** undoes; while it differs from the saved value the row is marked **Unsaved** and shows ✓ (save) and ✕ (undo). An invalid value shows the reason under the input and cannot be saved.
-2. [plcVariableSettings.js](../../src/pages/MachinePlcVariables/plcVariableSettings.js) → `nodeIdError()` mirrors the server (`ns=<n>;s=…`, also `i=` / `g=` / `b=`); `changedDraft()` = the typed value when it differs from the saved one.
+2. [plcVariableSettings.js](../../src/pages/MachinePlcVariables/plcVariableSettings.js) → `nodeIdError()` mirrors the server: a Siemens node ID (`/PLC/I4.0`, or `ns=<n>;s=…`, also `i=` / `g=` / `b=`) or a Fanuc PMC bit address (`F0.7` = area letter, byte, bit 0–7); `changedDraft()` = the typed value when it differs from the saved one.
 3. **Save N changes** in the toolbar saves every edited, valid row (one request each); **Discard** drops all typing. A refused row keeps its typing and the toast gives the server's message.
 4. [machine_plc_variable_dto.go](../../../7th-sense-server/internal/dto/machine_plc_variable_dto.go) → `UpdatePlcNodeIDRequest.Validate()` trims and checks the node ID.
 5. [machine_plc_variable_service.go](../../../7th-sense-server/internal/service/machine_plc_variable_service.go) → Update(): a variable not in the machine's PLC list answers 404; saving the default node ID resets instead of storing a copy, so a later change of the default reaches the machine.
@@ -89,8 +89,8 @@ sequenceDiagram
   participant API as Go router (/api/v1)
   participant Handler as MachinePlcVariableHandler
   participant PlcService as MachinePlcVariableService
-  participant OPCUA as internal/opcua (gopcua)
-  participant Machine as Siemens NCU (OPC UA)
+  participant DLL as CncCommunication.dll (ReadAnyBitData)
+  participant Machine as Fanuc / Siemens controller
   User->>Row: ▶ Test (or Test this page)
   Row->>Page: onTest([{ row, nodeId in the box }])
   Page->>Service: testMachinePlcNodeIds(id, nodeIds) (30 s timeout)
@@ -98,13 +98,12 @@ sequenceDiagram
   API->>Handler: TestNodeIDs() (superAdminOnly) → TestPlcNodeIDsRequest.Validate()
   Handler->>PlcService: TestNodeIDs()
   PlcService->>PlcService: MachineService.GetByID, FindEngine (Siemens? Live IP / Port?)
-  PlcService->>OPCUA: Connect() (own session: IP, port, security, login, certificate)
-  OPCUA->>Machine: GetEndpoints, session
-  PlcService->>OPCUA: ReadValues(nodeIds) (one Read request)
-  OPCUA->>Machine: Read (Value attribute)
-  Machine-->>OPCUA: value or status per node
-  PlcService->>OPCUA: Close()
-  PlcService-->>Page: tested, connected, message, hint, results [{nodeId, ok, status, value, valueType}]
+  PlcService->>DLL: per node ID once: ReadAnyBitData(ip, port, type, address, bit) (Fanuc) / SiemensReadAnyBit(ip, port, user, password, node ID)
+  DLL->>Machine: connect, watch the nodes
+  Machine-->>DLL: values
+  DLL-->>PlcService: onValue per node ID (first value), waited for ≤ 10 s
+  PlcService->>DLL: CNCdisconnect (subscription closed)
+  PlcService-->>Page: tested, connected, message, hint, results [{nodeId, ok, status, value}] (valueType empty)
   Page-->>User: under the box: ✓ Works: value · type, or ✗ status · what it means
 ```
 
@@ -112,8 +111,8 @@ sequenceDiagram
 2. **Test this page (N)** in the toolbar tests every row on the page with a valid node ID in one request (Siemens machines only) and toasts how many read a value.
 3. [MachinePlcVariables.jsx](../../src/pages/MachinePlcVariables/MachinePlcVariables.jsx) → runTest(): marks the rows testing, keeps a result only while it is the row's latest test (`startedAt`); a machine it could not reach, or did not try, toasts the server's `message` + `hint`.
 4. [machine_plc_variable_dto.go](../../../7th-sense-server/internal/dto/machine_plc_variable_dto.go) → `TestPlcNodeIDsRequest.Validate()`: 1–100 node IDs, each checked like a save, repeats dropped.
-5. [machine_plc_node_probe.go](../../../7th-sense-server/internal/service/machine_plc_node_probe.go) → TestNodeIDs(): not Siemens or no Live IP / Port → `tested: false` with the reason; otherwise a session of its own (server [ADR 0022](../../../7th-sense-server/docs/adr/0022-plc-node-test-own-session.md)), one read, closed again. A connect / read failure is an answer (`connected: false`, `hint` from `plcErrorHint()`: login, certificate, endpoint, network), not an error. Nothing is stored or sent on the socket.
-6. [connection.go](../../../7th-sense-server/internal/opcua/connection.go) → ReadValues(): one Read request; an invalid or refused node gets its status, the others are still read.
+5. [machine_plc_node_probe.go](../../../7th-sense-server/internal/service/machine_plc_node_probe.go) → TestNodeIDs(): neither Fanuc nor Siemens, no Live IP / Port, `PLC_ENABLED` off or the DLL not loaded → `tested: false` with the reason; otherwise the node IDs are subscribed through the DLL and the first value of each is taken within 10 s, then the subscription is closed (server [ADR 0034](../../../7th-sense-server/docs/adr/0034-plc-variables-through-dll-readanybitdata.md)). No value at all is an answer (`connected: false`, `hint` from `plcErrorHint()`), not an error; a node the DLL cannot read gets its status, one without a value in time "no value within 10s". Nothing is stored or sent on the socket.
+6. [variable_subscription.go](../../../7th-sense-server/internal/cnc/variable_subscription.go) → `Driver.SubscribeVariables()`: calls `ReadAnyBitData` once; each `onValue` text becomes a number (true / false = 1 / 0) or text.
 
 ## Live value
 
@@ -140,8 +139,8 @@ sequenceDiagram
 - **PLC only:** variables with a `plc` address for any controller. Snapshot and NC addresses are not shown or changed here.
 - `nodeStatus` comes from the server: `default` or `updated`. Every PLC variable has a default, also on a controller with no PLC rows of its own (Fanuc reads the Siemens node IDs).
 - Controller version not set on the machine: the default for every version is preferred, then an 828D / 840D one (the subtitle says the version is not set); set it on the machine form to get the right defaults.
-- Siemens machines are read over OPC UA (server ADR 0021): a saved node ID makes the machine's PLC worker subscribe again at once; the Live value column and the machine's [Diagnostics](machine-diagnostics.md) show what it receives. Other controllers are not read over OPC UA: their PLC node IDs stay configuration only (`FindVariableConfig` gives them no plc address), Live value says Not read and Test is answered "not tested".
-- A test opens a short OPC UA session of its own beside the DLL's and the PLC reader's (three for a moment); the NCU must allow it. It reads the Value attribute once: a node that exists but never changes still answers, unlike the live socket, which sends only changes. A test takes up to `PLC_CONNECT_TIMEOUT_SEC` (10 s) to connect plus as long to read.
+- Fanuc and Siemens machines are read through the CNC DLL's `ReadAnyBitData` (server ADR 0034): a saved node ID makes the machine's PLC worker subscribe again at once; the Live value column and the machine's [Diagnostics](machine-diagnostics.md) show what it receives. Other controllers are not read: their PLC node IDs stay configuration only (`FindVariableConfig` gives them no plc address), Live value says Not read and Test is answered "not tested".
+- A test takes the first value the DLL sends for each node ID: a node that exists but never changes still answers, unlike the live socket, which sends only changes. A test takes at most 10 s.
 - Leaving the page drops unsaved typing (no prompt).
 
 ## API calls on this page
@@ -168,4 +167,4 @@ sequenceDiagram
 
 - Server [ADR 0020](../../../7th-sense-server/docs/adr/0020-machine-plc-node-ids.md): the machine's own node ID goes in the existing `machine_variables` override row, superadmin only, PLC only.
 - Inline editing in the table with plain component state instead of a React Hook Form: each row saves on its own (Enter), so there is no form to submit; validation mirrors the server in `plcVariableSettings.js`.
-- Server [ADR 0022](../../../7th-sense-server/docs/adr/0022-plc-node-test-own-session.md): a test reads in a short session of its own, not through the running PLC worker, so it works for typed node IDs and while the reader is down.
+- Server [ADR 0034](../../../7th-sense-server/docs/adr/0034-plc-variables-through-dll-readanybitdata.md) (supersedes 0021–0023): the PLC reader and the test subscribe through the CNC DLL's `ReadAnyBitData`, which pushes the values; a test subscribes on its own, not through the running PLC worker, so it works for typed node IDs and while the reader is down.

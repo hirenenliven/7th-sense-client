@@ -14,7 +14,7 @@ const path = (machineId) => `/machines/${machineId}/diagnostics`
 // storedValue, storedAt }] (the CNC DLL's), plc: { enabled, supported, state, endpoint, securityMode,
 // securityPolicy, connectedSince, lastError, lastErrorAt, lastChangeAt, changeCount, status, message, hint,
 // variables: [{ id, code, name, unit, category, dataType, nodeId, enabled, subscribed, nodeStatus, value,
-// storedValue, storedAt }] } (the OPC UA PLC reader's, server ADR 0021), events: [{ id, type, code, message, at }] }
+// storedValue, storedAt }] } (the PLC reader's, Fanuc and Siemens, server ADR 0034), events: [{ id, type, code, message, at }] }
 export const getMachineDiagnostics = async (machineId) => unwrap(await apiClient.get(path(machineId)))
 
 // Tests the machine's IP and port from the server (takes up to a few seconds):
