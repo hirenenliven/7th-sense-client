@@ -14,7 +14,6 @@ import { readStorage, writeStorage } from '@/utils/storage'
 import { forceTheme } from '@/utils/theme'
 import { toast } from '@/utils/toast'
 import LoginBackdrop from './LoginBackdrop'
-import LoginClock from './LoginClock'
 import { INITIAL_VALUES, loginSchema } from './loginForm'
 import SessionConflictModal from './SessionConflictModal'
 
@@ -101,7 +100,6 @@ function Login() {
   return (
     <div className="ts-login">
       <LoginBackdrop />
-      <LoginClock />
 
       <main className="ts-login-main">
         <div className="ts-login-panel">

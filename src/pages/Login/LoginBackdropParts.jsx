@@ -7,6 +7,10 @@ import { gearPath, pointAt, roundedPath, xy } from './loginBackdropGeometry'
 // their even tooth count, the needle by an unpainted circle), so a CSS rotate about the centre of
 // the fill box turns them about their axle. Gradient stops take their colours from .ts-login-stop-*
 // classes; a gradient fill is set as the fill attribute, so those shapes have no CSS fill.
+//
+// Data arrives in step: every pipe runs the same packet cycle ($ts-login-flow-speed), a packet
+// reaching the end at the start of each cycle, and the database ripple, the widget ports and the
+// widgets' updates (OEE chart and mode timeline step on, donut pulses) run on that same cycle.
 
 export function Gear({ x, y, teeth, module, phase, spin }) {
   const pitch = (module * teeth) / 2
@@ -39,25 +43,16 @@ function Glow({ cx, cy, r, tone, className = '' }) {
 // ----------------------------------------------------------------------------- Machines
 
 const STACK = ['red', 'amber', 'good']
+const SCREEN_BARS = [
+  { key: 'a', x: 221, height: 16 },
+  { key: 'b', x: 230, height: 24 },
+  { key: 'c', x: 239, height: 12 },
+]
 
-// A CNC machining centre: enclosure with window (spindle, tool, workpiece), control panel with a
-// live screen, stack light on top. `running` moves the spindle, lights the work area and throws sparks.
-export function Machine({ x, y, label, status, running }) {
-  const id = useId()
-  const bodyId = `${id}-body`
-  const lightId = `${id}-light`
+// Stack light on the machine's roof: the light of the current status glows
+function StackLight({ status }) {
   return (
-    <g className="ts-login-machine" transform={`translate(${x} ${y})`}>
-      <defs>
-        <linearGradient id={bodyId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" className="ts-login-stop-sheen" />
-          <stop offset="1" className="ts-login-stop-body" />
-        </linearGradient>
-        <radialGradient id={lightId}>
-          <stop offset="0" className="ts-login-stop-warm" />
-          <stop offset="1" className="ts-login-stop-warm-clear" />
-        </radialGradient>
-      </defs>
+    <g>
       <line className="ts-login-machine-line" x1="33" y1="-4" x2="33" y2="0" />
       {STACK.map((color, index) =>
         color === status ? (
@@ -69,36 +64,131 @@ export function Machine({ x, y, label, status, running }) {
           <rect key={color} className="ts-login-stack-off" x="26" y={-46 + index * 14} width="14" height="12" rx="2" />
         ),
       )}
-      <rect x="20" y="0" width="160" height="30" rx="6" fill={`url(#${bodyId})`} />
-      <rect x="0" y="30" width="200" height="170" rx="10" fill={`url(#${bodyId})`} />
-      <rect className="ts-login-machine-window" x="20" y="52" width="120" height="118" rx="6" />
-      {running && <ellipse className="ts-login-worklight" cx="80" cy="118" rx="58" ry="52" fill={`url(#${lightId})`} />}
-      <g className={running ? 'ts-login-spindle' : undefined}>
-        <rect x="68" y="52" width="24" height="34" rx="2" />
-        <path d="M 74 86 H 86 L 83 104 H 77 Z" />
+    </g>
+  )
+}
+
+// Control pendant beside the enclosure: a screen of load bars (green and lively while cutting, amber
+// and slow when idle) and the e-stop. Its right edge (260, 110) is where the data pipe leaves the machine.
+function ControlPanel({ running, fill }) {
+  return (
+    <g>
+      <rect x="200" y="100" width="10" height="14" rx="2" />
+      <rect x="210" y="46" width="50" height="126" rx="6" fill={fill} />
+      <rect className="ts-login-machine-screen" x="216" y="54" width="38" height="40" rx="3" />
+      <g className={running ? 'ts-login-screen-ink' : 'ts-login-screen-ink ts-login-screen-ink-idle'}>
+        {SCREEN_BARS.map((bar) => (
+          <rect key={bar.key} className={running ? 'ts-login-screen-bar' : 'ts-login-screen-bar ts-login-screen-bar-idle'} x={bar.x} y={88 - bar.height} width="6" height={bar.height} rx="1" />
+        ))}
       </g>
-      {running && (
-        <g>
-          <circle className="ts-login-spark" cx="70" cy="122" r="2.5" />
-          <circle className="ts-login-spark" cx="90" cy="120" r="2.5" />
-          <circle className="ts-login-spark" cx="80" cy="126" r="2" />
-        </g>
-      )}
-      <rect x="52" y="130" width="56" height="20" rx="2" />
-      <rect x="30" y="150" width="100" height="8" rx="2" />
-      <line className="ts-login-machine-line" x1="155" y1="80" x2="155" y2="140" />
-      <rect x="210" y="46" width="50" height="126" rx="6" fill={`url(#${bodyId})`} />
-      <rect className="ts-login-machine-screen" x="217" y="56" width="36" height="28" rx="3" />
-      <path className={running ? 'ts-login-screen-wave' : 'ts-login-screen-wave ts-login-screen-wave-idle'} pathLength="100" d="M 220 72 L 225 66 L 230 76 L 235 62 L 240 74 L 245 68 L 250 71" />
-      <circle cx="227" cy="100" r="4" />
-      <circle cx="243" cy="100" r="4" />
-      <circle cx="227" cy="116" r="4" />
-      <circle cx="243" cy="116" r="4" />
-      <circle className="ts-login-estop" cx="235" cy="146" r="9" />
-      <rect x="-6" y="200" width="272" height="14" rx="4" />
+      <circle className="ts-login-estop-ring" cx="235" cy="140" r="12" />
+      <circle className="ts-login-estop" cx="235" cy="140" r="7" />
+    </g>
+  )
+}
+
+// Enclosure shared by both machines: stack light, head, body with the brand stripe, door with
+// its window (the machine's working parts go inside), control pendant, base and label
+function MachineFrame({ id, children, label, status, running }) {
+  return (
+    <>
+      <defs>
+        <linearGradient id={`${id}-body`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" className="ts-login-stop-sheen" />
+          <stop offset="1" className="ts-login-stop-body" />
+        </linearGradient>
+        <radialGradient id={`${id}-light`}>
+          <stop offset="0" className="ts-login-stop-warm" />
+          <stop offset="1" className="ts-login-stop-warm-clear" />
+        </radialGradient>
+      </defs>
+      <StackLight status={status} />
+      <rect x="20" y="0" width="160" height="30" rx="6" fill={`url(#${id}-body)`} />
+      <rect x="0" y="30" width="200" height="170" rx="10" fill={`url(#${id}-body)`} />
+      <rect className="ts-login-machine-stripe" x="3" y="35" width="194" height="4" rx="2" />
+      <rect className="ts-login-machine-window" x="16" y="50" width="168" height="120" rx="6" />
+      {running && <ellipse className="ts-login-worklight" cx="100" cy="112" rx="76" ry="52" fill={`url(#${id}-light)`} />}
+      {children}
+      <ControlPanel running={running} fill={`url(#${id}-body)`} />
+      <rect x="-6" y="200" width="272" height="14" rx="4" fill={`url(#${id}-body)`} />
       <text className="ts-login-label" x="52" y="-22" fontSize="13">
         {label}
       </text>
+    </>
+  )
+}
+
+// Vertical machining centre: the spindle feeds its tool down onto a workpiece on the table,
+// which traverses under it; sparks at the tool tip
+function MachiningCentre({ running }) {
+  return (
+    <>
+      <g className={running ? 'ts-login-spindle' : undefined}>
+        <rect x="84" y="50" width="32" height="34" rx="3" />
+        <path d="M 93 84 H 107 L 104 108 H 96 Z" />
+      </g>
+      {running && (
+        <g>
+          <circle className="ts-login-spark" cx="88" cy="114" r="2.5" />
+          <circle className="ts-login-spark" cx="112" cy="113" r="2.5" />
+          <circle className="ts-login-spark" cx="100" cy="118" r="2" />
+        </g>
+      )}
+      <g className={running ? 'ts-login-table' : undefined}>
+        <rect className="ts-login-workpiece" x="76" y="116" width="48" height="20" rx="2" />
+        <rect x="32" y="136" width="136" height="12" rx="3" />
+      </g>
+    </>
+  )
+}
+
+// CNC lathe: headstock with a 3-jaw chuck turning the bar, tailstock, tool on its turret. Cutting,
+// the chuck spins and the turret feeds the tool along the bar, sparks where it cuts; idle, it still
+// moves a little (the chuck turns slowly, the turret drifts), as between jobs.
+function TurningCentre({ running }) {
+  return (
+    <>
+      <rect x="22" y="64" width="26" height="80" rx="3" />
+      <g transform="translate(70 100)">
+        <g className={running ? 'ts-login-chuck' : 'ts-login-chuck ts-login-chuck-idle'}>
+          <circle r="22" />
+          {[90, 210, 330].map((angle) => {
+            const [x1, y1] = pointAt(angle, 7)
+            const [x2, y2] = pointAt(angle, 19)
+            return <line key={angle} className="ts-login-machine-line" x1={x1} y1={y1} x2={x2} y2={y2} />
+          })}
+        </g>
+      </g>
+      <rect className="ts-login-workpiece" x="92" y="92" width="52" height="16" rx="3" />
+      <rect x="146" y="82" width="32" height="36" rx="4" />
+      <g className={running ? 'ts-login-turret' : 'ts-login-turret ts-login-turret-idle'}>
+        <rect x="112" y="110" width="8" height="14" rx="2" />
+        <circle cx="116" cy="138" r="14" />
+        {running && (
+          <g>
+            <circle className="ts-login-spark" cx="110" cy="106" r="2.2" />
+            <circle className="ts-login-spark" cx="122" cy="105" r="2.2" />
+            <circle className="ts-login-spark" cx="116" cy="102" r="1.8" />
+          </g>
+        )}
+      </g>
+    </>
+  )
+}
+
+const MACHINE_BODIES = { mill: MachiningCentre, lathe: TurningCentre }
+
+// A CNC machine on the shop floor (`type`: mill or lathe), drawn at `scale`. `running` sets it
+// cutting: spindle and table / chuck and turret, sparks and the work light move; otherwise it
+// stands still.
+export function Machine({ x, y, scale = 1, type, label, status, running }) {
+  const id = useId()
+  const Body = MACHINE_BODIES[type]
+  return (
+    <g className="ts-login-machine" transform={`translate(${x} ${y}) scale(${scale})`}>
+      <MachineFrame id={id} label={label} status={status} running={running}>
+        <Body running={running} />
+      </MachineFrame>
     </g>
   )
 }
@@ -108,7 +198,7 @@ export function Machine({ x, y, label, status, running }) {
 const DISKS = [0, 1, 2]
 
 // Database cylinder (where the machine data is stored): a shine across the body, a write light
-// blinking on each disk in turn and a ripple going out from the top as data lands
+// blinking on each disk in turn and a ripple going out from the top as each packet lands
 export function Database({ x, y, label }) {
   const id = useId()
   const sheenId = `${id}-sheen`
@@ -144,7 +234,8 @@ export function Database({ x, y, label }) {
 // ----------------------------------------------------------------------------- Data pipes
 
 // A pipe through `points` (rounded corners, a port at each end) with glowing data packets running
-// along it: `inbound` (machine → database, orange) or outbound (database → dashboard, blue)
+// along it: `inbound` (machine → database, orange) or outbound (database → dashboard, blue). The
+// far port of an outbound pipe flashes as each packet reaches its widget.
 export function DataPipe({ points, inbound }) {
   const d = roundedPath(points, 18)
   const tone = inbound ? 'ts-login-flow-in' : 'ts-login-flow-out'
@@ -155,7 +246,7 @@ export function DataPipe({ points, inbound }) {
       <path className={`ts-login-flow ts-login-flow-halo ${tone}`} pathLength="100" d={d} />
       <path className={`ts-login-flow ${tone}`} pathLength="100" d={d} />
       <circle className="ts-login-port" cx={start[0]} cy={start[1]} r="5" />
-      <circle className="ts-login-port" cx={end[0]} cy={end[1]} r="5" />
+      <circle className={inbound ? 'ts-login-port' : 'ts-login-port ts-login-port-hit'} cx={end[0]} cy={end[1]} r="5" />
     </g>
   )
 }
@@ -182,18 +273,23 @@ function Widget({ x, y, width, height, title, children }) {
   )
 }
 
+// One shift of readings; drawn twice so the chart can scroll on one hour per packet and loop
 const PARTS = [52, 68, 61, 80, 74, 88, 70, 92, 84, 66, 78, 90]
 const OEE = [62, 66, 64, 71, 69, 75, 72, 78, 76, 74, 80, 83]
+const CHART = { left: 14, top: 36, bottom: 136, width: 352 }
 
-// OEE trend (line over a soft area) on parts-per-hour bars, the latest OEE as the headline
+// OEE trend (line over a soft area) on parts-per-hour bars; each packet that arrives scrolls the
+// chart on by one hour, the new hour coming in on the right
 export function OeeWidget({ x, y }) {
-  const areaId = useId()
-  const left = 14
-  const bottom = 136
-  const slot = 352 / PARTS.length
-  const centre = (index) => left + slot * index + slot / 2
-  const line = OEE.map((value, index) => `${centre(index).toFixed(1)} ${(bottom - value).toFixed(1)}`).join(' L ')
-  const area = `M ${line} L ${centre(OEE.length - 1).toFixed(1)} ${bottom} L ${centre(0).toFixed(1)} ${bottom} Z`
+  const id = useId()
+  const areaId = `${id}-area`
+  const clipId = `${id}-clip`
+  const slot = CHART.width / PARTS.length
+  const parts = [...PARTS, ...PARTS]
+  const oee = [...OEE, ...OEE]
+  const centre = (index) => CHART.left + slot * index + slot / 2
+  const line = oee.map((value, index) => `${centre(index).toFixed(1)} ${(CHART.bottom - value).toFixed(1)}`).join(' L ')
+  const area = `M ${line} L ${centre(oee.length - 1).toFixed(1)} ${CHART.bottom} L ${centre(0).toFixed(1)} ${CHART.bottom} Z`
   return (
     <Widget x={x} y={y} width={380} height={150} title="OEE · PARTS / HR">
       <defs>
@@ -201,27 +297,34 @@ export function OeeWidget({ x, y }) {
           <stop offset="0" className="ts-login-stop-orange" />
           <stop offset="1" className="ts-login-stop-orange-clear" />
         </linearGradient>
+        <clipPath id={clipId}>
+          <rect x={CHART.left} y={CHART.top} width={CHART.width} height={CHART.bottom - CHART.top + 2} />
+        </clipPath>
       </defs>
       <Glow cx={318} cy={18} r={3.5} tone="good" />
       <text className="ts-login-figure" x="366" y="24" fontSize="18" textAnchor="end">
         {OEE.at(-1)}%
       </text>
       {[56, 86, 116].map((lineY) => (
-        <line key={lineY} className="ts-login-chart-grid" x1={left} y1={lineY} x2={366} y2={lineY} />
+        <line key={lineY} className="ts-login-chart-grid" x1={CHART.left} y1={lineY} x2={CHART.left + CHART.width} y2={lineY} />
       ))}
-      <g>
-        {PARTS.map((value, index) => (
-          <rect key={index} className="ts-login-bar" x={centre(index) - 9} y={bottom - value * 0.9} width="18" height={value * 0.9} rx="3" />
-        ))}
+      <g clipPath={`url(#${clipId})`}>
+        <g className="ts-login-chart-scroll">
+          {/* Unpainted: makes the group's box exactly two shifts wide, so each step is one hour */}
+          <rect className="ts-login-chart-span" x={CHART.left} y={CHART.top} width={CHART.width * 2} height={CHART.bottom - CHART.top} />
+          <path className="ts-login-oee-area" d={area} fill={`url(#${areaId})`} />
+          {parts.map((value, index) => (
+            <rect key={index} className="ts-login-bar" x={centre(index) - 9} y={CHART.bottom - value * 0.9} width="18" height={value * 0.9} rx="3" />
+          ))}
+          <path className="ts-login-oee-line" d={`M ${line}`} />
+        </g>
       </g>
-      <path className="ts-login-oee-area" d={area} fill={`url(#${areaId})`} />
-      <path className="ts-login-oee-line" pathLength="100" d={`M ${line}`} />
-      <circle className="ts-login-oee-dot" cx={centre(OEE.length - 1)} cy={bottom - OEE.at(-1)} r="4.5" />
     </Widget>
   )
 }
 
-// Time per machine mode, as on Home's "Where the time went"; the production share in the middle
+// Time per machine mode, as on Home's "Where the time went"; the production share in the middle.
+// The ring pulses as each packet arrives.
 const MODE_SHARES = [
   { mode: 'production', share: 58 },
   { mode: 'idle', share: 16 },
@@ -234,24 +337,26 @@ export function ModeDonutWidget({ x, y }) {
   let start = 0
   return (
     <Widget x={x} y={y} width={184} height={130} title="MODE TIME">
-      <circle className="ts-login-donut-track" cx="92" cy="76" r="34" />
-      <g transform="rotate(-90 92 76)">
-        {MODE_SHARES.map(({ mode, share }) => {
-          const slice = (
-            <circle
-              key={mode}
-              className={`ts-login-donut ts-login-stroke-${mode}`}
-              cx="92"
-              cy="76"
-              r="34"
-              pathLength="100"
-              strokeDasharray={`${share - 1.5} ${101.5 - share}`}
-              strokeDashoffset={-start}
-            />
-          )
-          start += share
-          return slice
-        })}
+      <g className="ts-login-donut-pulse">
+        <circle className="ts-login-donut-track" cx="92" cy="76" r="34" />
+        <g transform="rotate(-90 92 76)">
+          {MODE_SHARES.map(({ mode, share }) => {
+            const slice = (
+              <circle
+                key={mode}
+                className={`ts-login-donut ts-login-stroke-${mode}`}
+                cx="92"
+                cy="76"
+                r="34"
+                pathLength="100"
+                strokeDasharray={`${share - 1.5} ${101.5 - share}`}
+                strokeDashoffset={-start}
+              />
+            )
+            start += share
+            return slice
+          })}
+        </g>
       </g>
       <text className="ts-login-figure ts-login-fill-production" x="92" y="80" fontSize="16" textAnchor="middle">
         {MODE_SHARES[0].share}%
@@ -290,7 +395,7 @@ export function SpindleGaugeWidget({ x, y }) {
   )
 }
 
-// Machine mode timeline (the Productivity Gantt): coloured mode periods scrolling past "now"
+// Machine mode timeline (the Productivity Gantt): each packet steps the periods on past "now"
 const TIMELINE = [
   { mode: 'production', width: 70 },
   { mode: 'idle', width: 18 },
@@ -321,7 +426,11 @@ export function ModeTimelineWidget({ x, y }) {
         <rect x={TRACK.x} y={TRACK.y} width={TRACK.width} height={TRACK.height} rx="4" />
       </clipPath>
       <g clipPath={`url(#${clipId})`}>
-        <g className="ts-login-timeline">{segments}</g>
+        <g className="ts-login-timeline">
+          {/* Unpainted: makes the group's box exactly two copies wide */}
+          <rect className="ts-login-chart-span" x={TRACK.x} y={TRACK.y} width={TRACK.width * 2} height={TRACK.height} />
+          {segments}
+        </g>
       </g>
       {Array.from({ length: 9 }, (_, index) => (
         <line key={index} className="ts-login-chart-grid" x1={TRACK.x + index * 44} y1="60" x2={TRACK.x + index * 44} y2="66" />

@@ -348,6 +348,7 @@ $ts-login-machine:   #313b49 !default; // machine and database outlines
 $ts-login-widget-bg: #181c22 !default; // machine, database and widget fill
 $ts-login-widget-hi: #1f252e !default; // top of the widget / machine gradient, database shine
 $ts-login-screen-bg: #0d1a14 !default; // machine control screens
+$ts-login-steel:     #6b7787 !default; // workpieces, tool flutes
 $ts-login-glow:      #27303c !default; // soft halo behind the form
 $ts-login-field-bg:  #111317 !default; // inputs
 $ts-login-btn-bg:    #d4d4d4 !default;
@@ -372,10 +373,21 @@ $ts-login-halo-stroke:    12;  // width of a data packet's halo
 $ts-login-worklight-opacity: .3; // warm light in a running machine
 $ts-login-area-opacity:   .3;  // top of the area under the OEE line
 $ts-login-vignette-opacity: .55; // darkening at the far corners
+$ts-login-particle-opacity: .7; // data particles at their brightest
+$ts-login-scan-opacity:  .06;   // centre of the scan line
+$ts-login-card-pad:      ts-rem(36); // glass card around the form (sm and up)
+$ts-login-card-alpha:    .55;
+$ts-login-card-border-alpha: .7;
+$ts-login-card-blur:     ts-rem(6);
+$ts-login-card-corner:   ts-rem(22); // HUD bracket arms
+$ts-login-card-corner-width: ts-rem(2);
 $ts-login-gear-tooth-time: 2s; // one tooth passing: a gear turns in teeth × this
-$ts-login-flow-speed:     3s;  // packets moving one gap along a pipe
-$ts-login-day-size:     ts-rem(30);
-$ts-login-clock-clearance: ts-rem(120); // top space for the clock on phones
+$ts-login-flow-speed:     3s;  // packets moving one gap along a pipe = one data arrival
+$ts-login-step-slide:     .5s; // a chart / timeline step sliding on as data arrives
+// The form sits 50 backdrop units above the middle, like the backdrop's scene (LoginBackdrop.jsx).
+// The backdrop covers the screen (viewBox 1600 × 900, slice), so 50 units = 50 × max(vw / 1600, vh / 900).
+$ts-login-lift-vw:        3.125vw; // 50 / 1600
+$ts-login-lift-vh:        5.556vh; // 50 / 900
 // Alert dialog (.ts-alert-modal, e.g. the login's SessionConflictModal): width, icon badge, its halo,
 // the action buttons' height
 $ts-alert-modal-width:       ts-rem(400);

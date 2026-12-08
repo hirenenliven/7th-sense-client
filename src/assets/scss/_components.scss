@@ -2953,7 +2953,7 @@ $ts-toast-colors: (
 // tooth's time, so a turn takes teeth × that and the teeth stay in step.
 .ts-login-gear {
   fill: none;
-  stroke: $ts-login-ring;
+  stroke: $ts-login-machine;
   stroke-width: $ts-login-gear-stroke;
   stroke-linejoin: round;
   transform-box: fill-box;
@@ -2963,7 +2963,7 @@ $ts-toast-colors: (
 
 .ts-login-gear-ccw { animation-direction: reverse; }
 
-@each $teeth in 10, 12, 20, 24 {
+@each $teeth in 12 {
   .ts-login-gear-n#{$teeth} { animation-duration: $ts-login-gear-tooth-time * $teeth; }
 }
 
@@ -2990,18 +2990,62 @@ $ts-toast-colors: (
 .ts-login-machine-line { stroke-linecap: round; }
 .ts-login-machine-window { fill: $ts-login-bg; }
 .ts-login-machine-screen { fill: $ts-login-screen-bg; }
+.ts-login-machine-stripe { fill: $ts-orange; stroke: none; }
+.ts-login-workpiece { fill: $ts-login-steel; }
 .ts-login-stack-off { fill: $ts-login-bg; }
-.ts-login-estop { stroke: $ts-red; }
+.ts-login-estop { fill: $ts-red; stroke: none; }
+
+.ts-login-estop-ring {
+  fill: none;
+  stroke: $ts-amber;
+}
+
+// The chuck spins about the centre of its box, like the gears
+.ts-login-chuck {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.ts-login-chuck { animation: ts-login-spin .9s linear infinite; }
+.ts-login-chuck-idle { animation-duration: 9s; }
+
+// Control screen: load bars in green while cutting, amber when idle
+.ts-login-screen-ink { fill: $ts-good; stroke: none; }
+.ts-login-screen-ink-idle { fill: $ts-amber; }
+
+.ts-login-screen-bar {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: ts-login-bar 1.4s ease-in-out infinite;
+}
+
+.ts-login-screen-bar-idle { animation-duration: 4s; }
+.ts-login-screen-bar:nth-child(2) { animation-delay: -.5s; }
+.ts-login-screen-bar:nth-child(3) { animation-delay: -.9s; }
 
 .ts-login-worklight {
   stroke: none;
   animation: ts-login-flicker 3s ease-in-out infinite;
 }
 
+// Cutting: the spindle feeds down while the table traverses (lathe: the turret steps in)
 .ts-login-spindle {
   transform-box: fill-box;
   animation: ts-login-spindle 2.4s ease-in-out infinite;
 }
+
+.ts-login-table {
+  transform-box: fill-box;
+  animation: ts-login-traverse 6s ease-in-out infinite;
+}
+
+// Lathe turret: feeds the tool along the bar and back
+.ts-login-turret {
+  transform-box: fill-box;
+  animation: ts-login-feed 4s ease-in-out infinite;
+}
+
+.ts-login-turret-idle { animation-duration: 12s; }
 
 .ts-login-spark {
   fill: $ts-orange-2;
@@ -3011,18 +3055,6 @@ $ts-toast-colors: (
 
 .ts-login-spark:nth-child(2) { animation-delay: -.2s; }
 .ts-login-spark:nth-child(3) { animation-delay: -.35s; }
-
-.ts-login-screen-wave {
-  fill: none;
-  stroke: $ts-good;
-  stroke-width: $ts-login-line-stroke;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 60 40;
-  animation: ts-login-stream 2s linear infinite;
-}
-
-.ts-login-screen-wave-idle { stroke: $ts-amber; }
 
 // Database: sheen across the body, write lights blinking one disk after the other, a ripple
 // going out from the top
@@ -3041,7 +3073,7 @@ $ts-toast-colors: (
   stroke-width: $ts-login-line-stroke;
   transform-box: fill-box;
   transform-origin: center;
-  animation: ts-login-ripple 2.4s ease-out infinite;
+  animation: ts-login-ripple $ts-login-flow-speed ease-out infinite;
 }
 
 // Data pipes: rounded runs with ports at the ends; orange packets in from the machines, blue out
@@ -3107,19 +3139,9 @@ $ts-toast-colors: (
 .ts-login-bar {
   fill: $ts-chart-1;
   opacity: $ts-login-bar-opacity;
-  transform-box: fill-box;
-  transform-origin: bottom;
-  animation: ts-login-bar 4s ease-in-out infinite;
 }
 
-@for $index from 1 through 12 {
-  .ts-login-bar:nth-child(#{$index}) { animation-delay: -.35s * $index; }
-}
-
-.ts-login-oee-area {
-  stroke: none;
-  animation: ts-login-area 8s ease-in-out infinite;
-}
+.ts-login-oee-area { stroke: none; }
 
 .ts-login-oee-line {
   fill: none;
@@ -3127,15 +3149,6 @@ $ts-toast-colors: (
   stroke-width: $ts-login-flow-stroke;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-dasharray: 100;
-  animation: ts-login-draw 8s ease-in-out infinite;
-}
-
-.ts-login-oee-dot {
-  fill: $ts-login-widget-bg;
-  stroke: $ts-orange;
-  stroke-width: $ts-login-line-stroke;
-  animation: ts-login-area 8s ease-in-out infinite;
 }
 
 .ts-login-donut-track {
@@ -3181,14 +3194,68 @@ $ts-toast-colors: (
   stroke: none;
 }
 
+// Data arriving: every packet cycle ($ts-login-flow-speed) a packet reaches the end of each pipe.
+// On that beat the OEE chart scrolls on one hour (12 a loop), the mode timeline one step (8 a loop),
+// the donut pulses and the widget's port flashes.
+.ts-login-chart-span {
+  fill: none;
+  stroke: none;
+}
+
+.ts-login-chart-scroll {
+  transform-box: fill-box;
+  animation: ts-login-chart-step $ts-login-flow-speed * 12 infinite;
+}
+
 .ts-login-timeline {
   transform-box: fill-box;
-  animation: ts-login-scroll 24s linear infinite;
+  animation: ts-login-timeline-step $ts-login-flow-speed * 8 infinite;
 }
+
+.ts-login-donut-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ts-login-arrive $ts-login-flow-speed ease-out infinite;
+}
+
+.ts-login-port-hit { animation: ts-login-port-hit $ts-login-flow-speed ease-out infinite; }
 
 .ts-login-now {
   stroke: $ts-ink-2;
   stroke-width: $ts-login-line-stroke;
+}
+
+
+// Data particles drifting up and fading; a soft scan line sweeping down the page
+.ts-login-particle {
+  fill: $ts-blue;
+  opacity: 0;
+  transform-box: fill-box;
+  animation: ts-login-rise 7s ease-in-out infinite;
+}
+
+.ts-login-particle:nth-child(odd) { fill: $ts-orange; }
+
+@for $index from 1 through 16 {
+  .ts-login-particle:nth-child(#{$index}) {
+    animation-delay: -.45s * $index * 3 % 7;
+    animation-duration: 6s + ($index % 4);
+  }
+}
+
+.ts-login-scan {
+  transform-box: fill-box;
+  animation: ts-login-sweep 14s linear infinite;
+}
+
+.ts-login-stop-scan-clear {
+  stop-color: $ts-blue;
+  stop-opacity: 0;
+}
+
+.ts-login-stop-scan {
+  stop-color: $ts-blue;
+  stop-opacity: $ts-login-scan-opacity;
 }
 
 // Machine mode colours (the Productivity Gantt's): fill for timeline bars, stroke for rings and arcs
@@ -3202,7 +3269,28 @@ $ts-toast-colors: (
 }
 
 @keyframes ts-login-spindle {
-  50% { transform: translateY(18%); }
+  50% { transform: translateY(12%); }
+}
+
+@keyframes ts-login-feed {
+  0%, 100% { transform: translateX(-55%); }
+  50% { transform: translateX(45%); }
+}
+
+@keyframes ts-login-traverse {
+  0%, 100% { transform: translateX(-5%); }
+  50% { transform: translateX(5%); }
+}
+
+@keyframes ts-login-rise {
+  0% { transform: translateY(0); opacity: 0; }
+  30% { opacity: $ts-login-particle-opacity; }
+  100% { transform: translateY(-1200%); opacity: 0; }
+}
+
+@keyframes ts-login-sweep {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(643%); } // 900 / 140: off the bottom of the viewBox
 }
 
 @keyframes ts-login-flicker {
@@ -3225,17 +3313,33 @@ $ts-toast-colors: (
   50% { transform: scaleY(1); }
 }
 
-// The OEE line draws in, holds, fades; the area and end dot follow it
-@keyframes ts-login-draw {
-  0% { stroke-dashoffset: 100; opacity: 1; }
-  60%, 88% { stroke-dashoffset: 0; opacity: 1; }
-  100% { stroke-dashoffset: 0; opacity: 0; }
+
+// Step keyframes: on each packet the content slides one `$shift` left, then holds until the next
+@mixin ts-login-steps($name, $steps, $shift) {
+  $slide: divide($ts-login-step-slide, $ts-login-flow-speed * $steps) * 100%;
+
+  @keyframes #{$name} {
+    @for $k from 0 through $steps - 1 {
+      #{divide($k, $steps) * 100%} { transform: translateX($shift * -$k); }
+      #{divide($k, $steps) * 100% + $slide} { transform: translateX($shift * -($k + 1)); }
+    }
+
+    100% { transform: translateX($shift * -$steps); }
+  }
 }
 
-@keyframes ts-login-area {
-  0%, 45% { opacity: 0; }
-  60%, 88% { opacity: 1; }
-  100% { opacity: 0; }
+// The chart group is two shifts (24 hours) wide, the timeline group two copies of 8 steps
+@include ts-login-steps(ts-login-chart-step, 12, divide(100%, 24));
+@include ts-login-steps(ts-login-timeline-step, 8, divide(100%, 16));
+
+@keyframes ts-login-arrive {
+  0% { transform: scale(1.06); }
+  35%, 100% { transform: scale(1); }
+}
+
+@keyframes ts-login-port-hit {
+  0% { fill: $ts-blue; stroke: $ts-blue; }
+  40%, 100% { fill: $ts-login-bg; stroke: $ts-login-machine; }
 }
 
 @keyframes ts-login-needle {
@@ -3243,10 +3347,6 @@ $ts-toast-colors: (
   45% { transform: rotate(5deg); }
   60% { transform: rotate(-10deg); }
   100% { transform: rotate(40deg); }
-}
-
-@keyframes ts-login-scroll {
-  to { transform: translateX(-50%); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3258,35 +3358,6 @@ $ts-toast-colors: (
   opacity: $ts-login-glow-opacity;
 }
 
-.ts-login-clock {
-  position: absolute;
-  top: $ts-space-5;
-  left: $ts-gutter-x-sm;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  gap: $ts-space-1;
-  color: $ts-ink;
-  font-size: $ts-fs-md;
-
-  @include media-breakpoint-up(md) {
-    top: $ts-space-6;
-    left: $ts-space-6;
-  }
-}
-
-.ts-login-clock-sep {
-  margin: 0 $ts-space-2;
-  color: $ts-ink-3;
-}
-
-.ts-login-clock-day {
-  color: $ts-orange;
-  font-size: $ts-login-day-size;
-  font-weight: 300;
-  line-height: 1.1;
-}
-
 .ts-login-main {
   position: relative;
   z-index: 1;
@@ -3295,16 +3366,55 @@ $ts-toast-colors: (
   justify-content: center;
   min-height: 100vh;
   min-height: 100dvh;
-  padding: $ts-login-clock-clearance $ts-gutter-x-sm $ts-space-6; // phones: clear the clock
+  padding: $ts-space-6 $ts-gutter-x-sm;
 
+  // Tablets and up: lift the form with the backdrop's scene (extra bottom padding = twice the lift)
   @include media-breakpoint-up(md) {
-    padding-top: $ts-space-6;
+    padding-bottom: calc(#{$ts-space-6} + 2 * max(#{$ts-login-lift-vw}, #{$ts-login-lift-vh}));
   }
 }
 
+// The form sits on a frosted glass card with orange HUD brackets on two corners
 .ts-login-panel {
+  position: relative;
   width: 100%;
-  max-width: $ts-login-form-width;
+  max-width: $ts-login-form-width + $ts-login-card-pad * 2;
+  padding: $ts-space-5 $ts-space-4;
+  border: $border-width solid rgba($ts-login-machine, $ts-login-card-border-alpha);
+  border-radius: $ts-radius-xl;
+  background: rgba($ts-login-widget-bg, $ts-login-card-alpha);
+  box-shadow: $ts-shadow-overlay;
+  backdrop-filter: blur($ts-login-card-blur);
+
+  @include media-breakpoint-up(sm) {
+    padding: $ts-login-card-pad;
+  }
+
+  &::before,
+  &::after {
+    position: absolute;
+    width: $ts-login-card-corner;
+    height: $ts-login-card-corner;
+    border: 0 solid $ts-orange;
+    content: "";
+    pointer-events: none;
+  }
+
+  &::before {
+    top: -$border-width;
+    left: -$border-width;
+    border-top-width: $ts-login-card-corner-width;
+    border-left-width: $ts-login-card-corner-width;
+    border-top-left-radius: $ts-radius-xl;
+  }
+
+  &::after {
+    right: -$border-width;
+    bottom: -$border-width;
+    border-right-width: $ts-login-card-corner-width;
+    border-bottom-width: $ts-login-card-corner-width;
+    border-bottom-right-radius: $ts-radius-xl;
+  }
 }
 
 .ts-login-logo {

@@ -558,22 +558,16 @@
     "semantic_hash": "89369e49393c767468b6da30f99f42df"
   },
   "src/pages/Login/Login.jsx": {
-    "mtime": 1794891764.0786638,
-    "seen": 1794892176.4323215,
-    "ast_hash": "1325b0a803b4cde5c16be802e49a7412",
+    "mtime": 1796708302.375448,
+    "seen": 1796708414.30516,
+    "ast_hash": "e97729bad60456568456c65f6f25b151",
     "semantic_hash": ""
   },
   "src/pages/Login/LoginBackdrop.jsx": {
-    "mtime": 1796705116.9922552,
-    "seen": 1796705295.5776987,
-    "ast_hash": "48f833b3ee9a1b2ff7cb3852a6a18653",
+    "mtime": 1796708315.585424,
+    "seen": 1796708414.3051624,
+    "ast_hash": "f269d2f3c329a534855b075ededcfb17",
     "semantic_hash": ""
-  },
-  "src/pages/Login/LoginClock.jsx": {
-    "mtime": 1792562285.3473241,
-    "seen": 1792563274.2792518,
-    "ast_hash": "e53dd2ad348ad885dea1cbf214a7928a",
-    "semantic_hash": "e53dd2ad348ad885dea1cbf214a7928a"
   },
   "src/pages/Login/loginForm.js": {
     "mtime": 1792563259.977385,
@@ -2460,15 +2454,15 @@
     "semantic_hash": ""
   },
   "src/pages/Login/LoginBackdropParts.jsx": {
-    "mtime": 1796705231.5086384,
-    "seen": 1796705295.577702,
-    "ast_hash": "32d3aa2e37d837c36311f213048507f4",
+    "mtime": 1796708397.3634841,
+    "seen": 1796708414.3051643,
+    "ast_hash": "c8ef881e4ee2aa6949ba1c77bf66aa13",
     "semantic_hash": ""
   },
   "src/pages/Login/loginBackdropGeometry.js": {
-    "mtime": 1796705050.7207036,
-    "seen": 1796705295.577709,
-    "ast_hash": "b272da4995872ca43d93ab45f807f6e8",
+    "mtime": 1796706483.2565064,
+    "seen": 1796707691.7436206,
+    "ast_hash": "016eb1ec2c8f564905cfe6c38a12ac94",
     "semantic_hash": ""
   }
 }
