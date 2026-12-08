@@ -2915,6 +2915,40 @@ $ts-toast-colors: (
 .ts-login-fade-hide { stop-color: $black; }
 .ts-login-fade-show { stop-color: $white; }
 
+// Gradient stops (LoginBackdropParts): panel / body sheen, warm work light, OEE area, vignette
+.ts-login-stop-sheen { stop-color: $ts-login-widget-hi; }
+.ts-login-stop-body { stop-color: $ts-login-widget-bg; }
+
+.ts-login-stop-warm {
+  stop-color: $ts-orange;
+  stop-opacity: $ts-login-worklight-opacity;
+}
+
+.ts-login-stop-warm-clear {
+  stop-color: $ts-orange;
+  stop-opacity: 0;
+}
+
+.ts-login-stop-orange {
+  stop-color: $ts-orange;
+  stop-opacity: $ts-login-area-opacity;
+}
+
+.ts-login-stop-orange-clear {
+  stop-color: $ts-orange;
+  stop-opacity: 0;
+}
+
+.ts-login-stop-vignette-clear {
+  stop-color: $ts-login-bg;
+  stop-opacity: 0;
+}
+
+.ts-login-stop-vignette {
+  stop-color: $ts-login-bg;
+  stop-opacity: $ts-login-vignette-opacity;
+}
+
 // Gears: outlines turning about their centre (LoginBackdropParts, Gear). Meshing gears share one
 // tooth's time, so a turn takes teeth × that and the teeth stay in step.
 .ts-login-gear {
@@ -2933,6 +2967,18 @@ $ts-toast-colors: (
   .ts-login-gear-n#{$teeth} { animation-duration: $ts-login-gear-tooth-time * $teeth; }
 }
 
+// Status lights with a soft halo, pulsing together (Glow and the machines' stack lights)
+.ts-login-glow-light {
+  stroke: none;
+  animation: ts-pulse 1.6s ease-in-out infinite;
+}
+
+.ts-login-halo { opacity: $ts-login-halo-opacity; }
+
+@each $tone, $colour in (good: $ts-good, amber: $ts-amber, red: $ts-red, orange: $ts-orange) {
+  .ts-login-tone-#{$tone} { fill: $colour; }
+}
+
 // CNC machines
 .ts-login-machine {
   fill: $ts-login-widget-bg;
@@ -2943,6 +2989,14 @@ $ts-toast-colors: (
 
 .ts-login-machine-line { stroke-linecap: round; }
 .ts-login-machine-window { fill: $ts-login-bg; }
+.ts-login-machine-screen { fill: $ts-login-screen-bg; }
+.ts-login-stack-off { fill: $ts-login-bg; }
+.ts-login-estop { stroke: $ts-red; }
+
+.ts-login-worklight {
+  stroke: none;
+  animation: ts-login-flicker 3s ease-in-out infinite;
+}
 
 .ts-login-spindle {
   transform-box: fill-box;
@@ -2950,7 +3004,7 @@ $ts-toast-colors: (
 }
 
 .ts-login-spark {
-  fill: $ts-orange;
+  fill: $ts-orange-2;
   stroke: none;
   animation: ts-pulse .5s ease-in-out infinite;
 }
@@ -2962,34 +3016,36 @@ $ts-toast-colors: (
   fill: none;
   stroke: $ts-good;
   stroke-width: $ts-login-line-stroke;
+  stroke-linecap: round;
+  stroke-linejoin: round;
   stroke-dasharray: 60 40;
   animation: ts-login-stream 2s linear infinite;
 }
 
-.ts-login-estop { stroke: $ts-red; }
-.ts-login-stack-off { fill: $ts-login-bg; }
-.ts-login-stack-on { animation: ts-pulse 1.6s ease-in-out infinite; }
-.ts-login-stack-good { fill: $ts-good; }
-.ts-login-stack-amber { fill: $ts-amber; }
-.ts-login-stack-red { fill: $ts-red; }
+.ts-login-screen-wave-idle { stroke: $ts-amber; }
 
-// Database: the write lights blink one disk after the other
+// Database: sheen across the body, write lights blinking one disk after the other, a ripple
+// going out from the top
 .ts-login-db {
-  fill: $ts-login-widget-bg;
   stroke: $ts-login-machine;
   stroke-width: $ts-login-machine-stroke;
 }
 
-.ts-login-db-led {
-  fill: $ts-orange;
-  stroke: none;
-  animation: ts-pulse 1.2s ease-in-out infinite;
-}
-
+.ts-login-db-led { animation-duration: 1.2s; }
 .ts-login-db-led:nth-child(2) { animation-delay: -.4s; }
 .ts-login-db-led:nth-child(3) { animation-delay: -.8s; }
 
-// Data pipes: orange packets in from the machines, blue out to the dashboards
+.ts-login-db-ripple {
+  fill: none;
+  stroke: $ts-orange;
+  stroke-width: $ts-login-line-stroke;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ts-login-ripple 2.4s ease-out infinite;
+}
+
+// Data pipes: rounded runs with ports at the ends; orange packets in from the machines, blue out
+// to the dashboards, each with a wide faint halo under it
 .ts-login-pipe,
 .ts-login-flow {
   fill: none;
@@ -2999,6 +3055,12 @@ $ts-toast-colors: (
 
 .ts-login-pipe { stroke: $ts-login-trace; }
 
+.ts-login-port {
+  fill: $ts-login-bg;
+  stroke: $ts-login-machine;
+  stroke-width: $ts-login-line-stroke;
+}
+
 .ts-login-flow {
   stroke-width: $ts-login-flow-stroke;
   stroke-linecap: round;
@@ -3006,16 +3068,21 @@ $ts-toast-colors: (
   animation: ts-login-stream $ts-login-flow-speed linear infinite;
 }
 
+.ts-login-flow-halo {
+  stroke-width: $ts-login-halo-stroke;
+  opacity: $ts-login-halo-opacity;
+}
+
 .ts-login-flow-in { stroke: $ts-orange; }
 .ts-login-flow-out { stroke: $ts-blue; }
 
-// Dashboard widgets
+// Dashboard widgets (fill: the panel gradient)
 .ts-login-widget {
-  fill: $ts-login-widget-bg;
   stroke: $ts-login-ring;
   stroke-width: $ts-login-line-stroke;
 }
 
+.ts-login-widget-accent { fill: $ts-orange; }
 .ts-login-widget-body { opacity: $ts-login-widget-opacity; }
 
 .ts-login-label {
@@ -3026,9 +3093,10 @@ $ts-toast-colors: (
   letter-spacing: $ts-ls-wide;
 }
 
-.ts-login-live {
-  fill: $ts-good;
-  animation: ts-pulse 1.4s ease-in-out infinite;
+.ts-login-figure {
+  fill: $ts-ink;
+  font-family: $ts-font-sans;
+  font-weight: 500;
 }
 
 .ts-login-chart-grid {
@@ -3048,6 +3116,11 @@ $ts-toast-colors: (
   .ts-login-bar:nth-child(#{$index}) { animation-delay: -.35s * $index; }
 }
 
+.ts-login-oee-area {
+  stroke: none;
+  animation: ts-login-area 8s ease-in-out infinite;
+}
+
 .ts-login-oee-line {
   fill: none;
   stroke: $ts-orange;
@@ -3056,6 +3129,19 @@ $ts-toast-colors: (
   stroke-linejoin: round;
   stroke-dasharray: 100;
   animation: ts-login-draw 8s ease-in-out infinite;
+}
+
+.ts-login-oee-dot {
+  fill: $ts-login-widget-bg;
+  stroke: $ts-orange;
+  stroke-width: $ts-login-line-stroke;
+  animation: ts-login-area 8s ease-in-out infinite;
+}
+
+.ts-login-donut-track {
+  fill: none;
+  stroke: $ts-login-grid-major;
+  stroke-width: $ts-login-donut-stroke;
 }
 
 .ts-login-donut {
@@ -3068,8 +3154,14 @@ $ts-toast-colors: (
   stroke-width: $ts-login-gauge-stroke;
 }
 
+.ts-login-gauge-tick {
+  stroke: $ts-ink-3;
+  stroke-width: $ts-login-line-stroke;
+  stroke-linecap: round;
+}
+
 .ts-login-needle {
-  stroke: $ts-ink-2;
+  stroke: $ts-ink;
   stroke-width: $ts-login-flow-stroke;
   stroke-linecap: round;
   transform-box: fill-box;
@@ -3077,7 +3169,11 @@ $ts-toast-colors: (
   animation: ts-login-needle 5s ease-in-out infinite alternate;
 }
 
-.ts-login-needle-pivot { fill: $ts-ink-2; }
+.ts-login-needle-pivot {
+  fill: $ts-ink;
+  stroke: $ts-orange;
+  stroke-width: $ts-login-line-stroke;
+}
 
 // Unpainted: centres the needle's box on its pivot
 .ts-login-needle-reach {
@@ -3109,9 +3205,19 @@ $ts-toast-colors: (
   50% { transform: translateY(18%); }
 }
 
+@keyframes ts-login-flicker {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .65; }
+}
+
 @keyframes ts-login-stream {
   from { stroke-dashoffset: 25; }
   to { stroke-dashoffset: 0; }
+}
+
+@keyframes ts-login-ripple {
+  from { transform: scale(1); opacity: .7; }
+  to { transform: scale(1.5); opacity: 0; }
 }
 
 @keyframes ts-login-bar {
@@ -3119,10 +3225,17 @@ $ts-toast-colors: (
   50% { transform: scaleY(1); }
 }
 
+// The OEE line draws in, holds, fades; the area and end dot follow it
 @keyframes ts-login-draw {
   0% { stroke-dashoffset: 100; opacity: 1; }
   60%, 88% { stroke-dashoffset: 0; opacity: 1; }
   100% { stroke-dashoffset: 0; opacity: 0; }
+}
+
+@keyframes ts-login-area {
+  0%, 45% { opacity: 0; }
+  60%, 88% { opacity: 1; }
+  100% { opacity: 0; }
 }
 
 @keyframes ts-login-needle {

@@ -346,6 +346,8 @@ $ts-login-grid-major: #252c37 !default; // blueprint grid, every fifth line; cha
 $ts-login-trace:     #2a3442 !default; // data pipes
 $ts-login-machine:   #313b49 !default; // machine and database outlines
 $ts-login-widget-bg: #181c22 !default; // machine, database and widget fill
+$ts-login-widget-hi: #1f252e !default; // top of the widget / machine gradient, database shine
+$ts-login-screen-bg: #0d1a14 !default; // machine control screens
 $ts-login-glow:      #27303c !default; // soft halo behind the form
 $ts-login-field-bg:  #111317 !default; // inputs
 $ts-login-btn-bg:    #d4d4d4 !default;
@@ -365,6 +367,11 @@ $ts-login-donut-stroke:   12;
 $ts-login-gauge-stroke:   8;
 $ts-login-widget-opacity: .8;  // charts inside the widgets
 $ts-login-bar-opacity:    .55; // parts-per-hour bars under the OEE line
+$ts-login-halo-opacity:   .22; // soft halo under lights and data packets
+$ts-login-halo-stroke:    12;  // width of a data packet's halo
+$ts-login-worklight-opacity: .3; // warm light in a running machine
+$ts-login-area-opacity:   .3;  // top of the area under the OEE line
+$ts-login-vignette-opacity: .55; // darkening at the far corners
 $ts-login-gear-tooth-time: 2s; // one tooth passing: a gear turns in teeth × this
 $ts-login-flow-speed:     3s;  // packets moving one gap along a pipe
 $ts-login-day-size:     ts-rem(30);

@@ -24,11 +24,11 @@ const DATABASE = { x: 800, y: 722, label: 'MACHINE DATA' }
 
 // Machine control panels → database, then database → each widget's left edge
 const PIPES = [
-  { key: 'in-1', inbound: true, d: 'M 320 320 H 470 V 740 H 722' },
-  { key: 'in-2', inbound: true, d: 'M 320 600 H 420 V 770 H 722' },
-  { key: 'out-1', d: 'M 878 740 H 1040 V 395 H 1120' },
-  { key: 'out-2', d: 'M 878 770 H 1070 V 553 H 1120' },
-  { key: 'out-3', d: 'M 878 800 H 1100 V 678 H 1120' },
+  { key: 'in-1', inbound: true, points: [[320, 320], [470, 320], [470, 740], [722, 740]] },
+  { key: 'in-2', inbound: true, points: [[320, 600], [420, 600], [420, 770], [722, 770]] },
+  { key: 'out-1', points: [[878, 740], [1040, 740], [1040, 395], [1120, 395]] },
+  { key: 'out-2', points: [[878, 770], [1070, 770], [1070, 553], [1120, 553]] },
+  { key: 'out-3', points: [[878, 800], [1100, 800], [1100, 678], [1120, 678]] },
 ]
 
 function LoginBackdrop() {
@@ -38,6 +38,7 @@ function LoginBackdrop() {
   const majorId = `${id}-grid-major`
   const fadeId = `${id}-fade`
   const maskId = `${id}-mask`
+  const vignetteId = `${id}-vignette`
 
   return (
     <svg className="ts-login-backdrop" viewBox={`0 0 ${VIEW.width} ${VIEW.height}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
@@ -55,6 +56,11 @@ function LoginBackdrop() {
         <radialGradient id={fadeId} cx="50%" cy="50%" r="60%">
           <stop offset="25%" className="ts-login-fade-hide" />
           <stop offset="100%" className="ts-login-fade-show" />
+        </radialGradient>
+        {/* Darkens the far corners a little, drawing the eye to the form */}
+        <radialGradient id={vignetteId} cx="50%" cy="50%" r="75%">
+          <stop offset="55%" className="ts-login-stop-vignette-clear" />
+          <stop offset="100%" className="ts-login-stop-vignette" />
         </radialGradient>
         <mask id={maskId}>
           <rect width={VIEW.width} height={VIEW.height} fill={`url(#${fadeId})`} />
@@ -86,6 +92,8 @@ function LoginBackdrop() {
       <ModeDonutWidget x={1120} y={488} />
       <SpindleGaugeWidget x={1316} y={488} />
       <ModeTimelineWidget x={1120} y={636} />
+
+      <rect width={VIEW.width} height={VIEW.height} fill={`url(#${vignetteId})`} />
     </svg>
   )
 }

@@ -41,3 +41,21 @@ export const meshGear = (driver, key, teeth, angle) => {
     spin: driver.spin === 'cw' ? 'ccw' : 'cw',
   }
 }
+
+// Path through `points` with every corner rounded by `radius` (less on a short leg)
+export const roundedPath = (points, radius) => {
+  let d = `M ${points[0][0]} ${points[0][1]}`
+  for (let index = 1; index < points.length - 1; index += 1) {
+    const [px, py] = points[index - 1]
+    const [cx, cy] = points[index]
+    const [nx, ny] = points[index + 1]
+    const inLength = Math.hypot(cx - px, cy - py)
+    const outLength = Math.hypot(nx - cx, ny - cy)
+    const r = Math.min(radius, inLength / 2, outLength / 2)
+    const from = [cx - ((cx - px) / inLength) * r, cy - ((cy - py) / inLength) * r]
+    const to = [cx + ((nx - cx) / outLength) * r, cy + ((ny - cy) / outLength) * r]
+    d += ` L ${xy(from)} Q ${cx} ${cy} ${xy(to)}`
+  }
+  const [lastX, lastY] = points.at(-1)
+  return `${d} L ${lastX} ${lastY}`
+}
