@@ -338,9 +338,14 @@ $ts-vs-fs-label:            ts-rem(17);
 $ts-vs-fs-axis:             ts-rem(14);
 $ts-vs-fs-small:            ts-rem(14);
 
-// Login screen (pages/Login) — slate backdrop with line rings, light Login button
-$ts-login-bg:        #15181d !default; // page behind the rings
-$ts-login-ring:      #232a35 !default; // ring arcs
+// Login screen (pages/Login) — slate machine-monitoring backdrop (grid, gears, telemetry), light Login button
+$ts-login-bg:        #15181d !default; // page behind the scene
+$ts-login-ring:      #232a35 !default; // gear outlines, widget borders
+$ts-login-grid:      #1d222a !default; // blueprint grid, minor lines
+$ts-login-grid-major: #252c37 !default; // blueprint grid, every fifth line; chart grid lines
+$ts-login-trace:     #2a3442 !default; // data pipes
+$ts-login-machine:   #313b49 !default; // machine and database outlines
+$ts-login-widget-bg: #181c22 !default; // machine, database and widget fill
 $ts-login-glow:      #27303c !default; // soft halo behind the form
 $ts-login-field-bg:  #111317 !default; // inputs
 $ts-login-btn-bg:    #d4d4d4 !default;
@@ -351,8 +356,17 @@ $ts-login-logo-width:   ts-rem(200);
 $ts-brand-logo-width:   ts-rem(88); // top bar logo
 $ts-login-field-height: ts-rem(42);
 $ts-login-check-size:   ts-rem(22);
-$ts-login-ring-stroke:  6; // SVG user units (viewBox 1600 × 900)
+$ts-login-gear-stroke:  3; // SVG user units (viewBox 1600 × 900); thinner than the teeth's side clearance
 $ts-login-glow-opacity: .9;
+$ts-login-line-stroke:    2;   // grid, pipes, widget borders (SVG units)
+$ts-login-flow-stroke:    4;   // data packets, OEE line, gauge needle
+$ts-login-machine-stroke: 3;   // machine and database outlines
+$ts-login-donut-stroke:   12;
+$ts-login-gauge-stroke:   8;
+$ts-login-widget-opacity: .8;  // charts inside the widgets
+$ts-login-bar-opacity:    .55; // parts-per-hour bars under the OEE line
+$ts-login-gear-tooth-time: 2s; // one tooth passing: a gear turns in teeth × this
+$ts-login-flow-speed:     3s;  // packets moving one gap along a pipe
 $ts-login-day-size:     ts-rem(30);
 $ts-login-clock-clearance: ts-rem(120); // top space for the clock on phones
 // Alert dialog (.ts-alert-modal, e.g. the login's SessionConflictModal): width, icon badge, its halo,

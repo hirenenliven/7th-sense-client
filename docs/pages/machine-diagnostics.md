@@ -125,12 +125,12 @@ sequenceDiagram
   participant Diagnostics as MachineDiagnosticsService
   participant Board as plc.StatusBoard
   participant Worker as PLC worker
-  participant DLL as CncCommunication.dll (ReadAnyBitData)
+  participant DLL as CncCommunication.dll (bit watch)
   participant Machine as Fanuc / Siemens controller
-  Worker->>DLL: ReadAnyBitData(ip, port, login, every PLC variable's code + node ID) once
-  DLL->>Machine: connect, watch the nodes
+  Worker->>DLL: every PLC variable's code + node ID once: CNCSetBitWatch(ip, port, list) on the CNC collector's connection
+  DLL->>Machine: read the list every 50 ms (same connection as the snapshot)
   Machine-->>DLL: values
-  DLL-->>Worker: onValue(code, node ID, value, status): first value, then every change
+  DLL-->>Worker: OnBits(connected, list with value + status), every 50 ms
   Worker->>Board: state, node statuses, last change (only what changed)
   User->>Page: opens the machine's diagnostics
   Page->>API: GET /machines/{id}/diagnostics (every 5 s)
@@ -146,7 +146,7 @@ sequenceDiagram
 1. [DiagnosticsPlcVariables.jsx](../../src/pages/MachineDiagnostics/DiagnosticsPlcVariables.jsx) → the "PLC variables" card below the snapshot variables: connection chip, the server's verdict (`plc.status` / `message` / `hint`), facts (endpoint, security mode · policy, connected since, last value change, changes received, last error) and a card per PLC variable, the same card as the snapshot variables ([DiagnosticsVariableCard.jsx](../../src/pages/MachineDiagnostics/DiagnosticsVariableCard.jsx)): code / name, a tick to receive it live, value large (flashes on change), Data state, node ID, last change (time · count), last stored; a refused or turned-off variable shows why instead of a value.
 2. Its own toolbar, like the snapshot variables: **Live socket** switch, interval, **Pick all** / **Pick none** (every subscribed PLC variable is picked at first; only `subscribed` ones can be ticked, the socket answers others as unknown), search, status filter and category. It calls `useMachineLive` itself with the picked PLC codes, only while the PLC reader is connected; [liveSocket.js](../../src/services/liveSocket.js) merges it with the snapshot variables' into one `subscribe` per machine, at the shorter of the two intervals.
 3. [diagnosticsSettings.js](../../src/pages/MachineDiagnostics/diagnosticsSettings.js) → `PLC_STATE_LOOK` (Connected / Connecting / Not connected / Nothing to read / Not read / Not reported), `plcVariableState()` (Turned off, the controller's node status such as `BadNodeIdUnknown`, Last known, No data, Updating, Steady, No value yet).
-4. Server: [machine_diagnostics_plc.go](../../../7th-sense-server/internal/service/machine_diagnostics_plc.go) → `plcSection()`, `plcVerdict()`, `plcErrorHint()` (login, certificate, endpoint, network); the PLC reader: [plc_worker.go](../../../7th-sense-server/internal/monitor/plc_worker.go), [variable_subscription.go](../../../7th-sense-server/internal/cnc/variable_subscription.go) (server ADR 0034): the machine's PLC variables are subscribed once through the CNC DLL's `ReadAnyBitData`, which pushes each value when it changes; nothing is polled. Security policy stays empty (the DLL does not report it). `PLC_ENABLED` is off by default until the DLL with `ReadAnyBitData` is installed.
+4. Server: [machine_diagnostics_plc.go](../../../7th-sense-server/internal/service/machine_diagnostics_plc.go) → `plcSection()`, `plcVerdict()`, `plcErrorHint()` (no CNC connection / waiting for the controller, login, certificate, endpoint, network); the PLC reader: [plc_worker.go](../../../7th-sense-server/internal/monitor/plc_worker.go), [variable_subscription.go](../../../7th-sense-server/internal/cnc/variable_subscription.go), [bit_watch_windows_386.go](../../../7th-sense-server/internal/cnc/bit_watch_windows_386.go) (server ADR 0035): the machine's PLC variables are put once on the CNC DLL's bit watch of the machine's CNC connection (`CNCSetBitWatch`), which sends the whole list every 50 ms; the worker keeps the changes and stores them like snapshot variables. Without a CNC connection the reader shows Not connected with that reason. Security policy stays empty (the DLL does not report it). `PLC_ENABLED` is off by default.
 
 - Fanuc and Siemens machines are read (`plc.supported`); on other controllers the card says so and lists no live values. PLC variables appear only here, not in the snapshot variables.
 - Filters: search (code, name, node ID), All / Subscribed / Refused or off, category.
@@ -178,5 +178,5 @@ sequenceDiagram
 ## Decisions
 
 - [Server ADR 0013: Machine diagnostics from what the collector recorded](../../../7th-sense-server/docs/adr/0013-machine-diagnostics-from-collector-evidence.md)
-- [Server ADR 0034: Subscribe PLC variables through the CNC DLL's ReadAnyBitData](../../../7th-sense-server/docs/adr/0034-plc-variables-through-dll-readanybitdata.md) (supersedes ADR 0021)
+- [Server ADR 0035: Read PLC variables through the DLL's bit watch on the machine's CNC connection](../../../7th-sense-server/docs/adr/0035-plc-variables-on-cnc-connection-bit-watch.md) (supersedes ADR 0034, 0021)
 - [Client ADR index](../adr/README.md)

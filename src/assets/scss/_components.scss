@@ -2899,11 +2899,245 @@ $ts-toast-colors: (
   pointer-events: none;
 }
 
-.ts-login-ring {
+// Blueprint grid (masked clear behind the form by the radial fade)
+.ts-login-grid-minor {
+  fill: none;
+  stroke: $ts-login-grid;
+  stroke-width: 1;
+}
+
+.ts-login-grid-major {
+  fill: none;
+  stroke: $ts-login-grid-major;
+  stroke-width: $ts-login-line-stroke;
+}
+
+.ts-login-fade-hide { stop-color: $black; }
+.ts-login-fade-show { stop-color: $white; }
+
+// Gears: outlines turning about their centre (LoginBackdropParts, Gear). Meshing gears share one
+// tooth's time, so a turn takes teeth × that and the teeth stay in step.
+.ts-login-gear {
   fill: none;
   stroke: $ts-login-ring;
-  stroke-width: $ts-login-ring-stroke;
+  stroke-width: $ts-login-gear-stroke;
+  stroke-linejoin: round;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ts-login-spin $ts-login-gear-tooth-time linear infinite;
+}
+
+.ts-login-gear-ccw { animation-direction: reverse; }
+
+@each $teeth in 10, 12, 20, 24 {
+  .ts-login-gear-n#{$teeth} { animation-duration: $ts-login-gear-tooth-time * $teeth; }
+}
+
+// CNC machines
+.ts-login-machine {
+  fill: $ts-login-widget-bg;
+  stroke: $ts-login-machine;
+  stroke-width: $ts-login-machine-stroke;
+  stroke-linejoin: round;
+}
+
+.ts-login-machine-line { stroke-linecap: round; }
+.ts-login-machine-window { fill: $ts-login-bg; }
+
+.ts-login-spindle {
+  transform-box: fill-box;
+  animation: ts-login-spindle 2.4s ease-in-out infinite;
+}
+
+.ts-login-spark {
+  fill: $ts-orange;
+  stroke: none;
+  animation: ts-pulse .5s ease-in-out infinite;
+}
+
+.ts-login-spark:nth-child(2) { animation-delay: -.2s; }
+.ts-login-spark:nth-child(3) { animation-delay: -.35s; }
+
+.ts-login-screen-wave {
+  fill: none;
+  stroke: $ts-good;
+  stroke-width: $ts-login-line-stroke;
+  stroke-dasharray: 60 40;
+  animation: ts-login-stream 2s linear infinite;
+}
+
+.ts-login-estop { stroke: $ts-red; }
+.ts-login-stack-off { fill: $ts-login-bg; }
+.ts-login-stack-on { animation: ts-pulse 1.6s ease-in-out infinite; }
+.ts-login-stack-good { fill: $ts-good; }
+.ts-login-stack-amber { fill: $ts-amber; }
+.ts-login-stack-red { fill: $ts-red; }
+
+// Database: the write lights blink one disk after the other
+.ts-login-db {
+  fill: $ts-login-widget-bg;
+  stroke: $ts-login-machine;
+  stroke-width: $ts-login-machine-stroke;
+}
+
+.ts-login-db-led {
+  fill: $ts-orange;
+  stroke: none;
+  animation: ts-pulse 1.2s ease-in-out infinite;
+}
+
+.ts-login-db-led:nth-child(2) { animation-delay: -.4s; }
+.ts-login-db-led:nth-child(3) { animation-delay: -.8s; }
+
+// Data pipes: orange packets in from the machines, blue out to the dashboards
+.ts-login-pipe,
+.ts-login-flow {
+  fill: none;
+  stroke-width: $ts-login-line-stroke;
+  stroke-linejoin: round;
+}
+
+.ts-login-pipe { stroke: $ts-login-trace; }
+
+.ts-login-flow {
+  stroke-width: $ts-login-flow-stroke;
   stroke-linecap: round;
+  stroke-dasharray: 1.5 23.5; // pathLength 100: four packets per pipe
+  animation: ts-login-stream $ts-login-flow-speed linear infinite;
+}
+
+.ts-login-flow-in { stroke: $ts-orange; }
+.ts-login-flow-out { stroke: $ts-blue; }
+
+// Dashboard widgets
+.ts-login-widget {
+  fill: $ts-login-widget-bg;
+  stroke: $ts-login-ring;
+  stroke-width: $ts-login-line-stroke;
+}
+
+.ts-login-widget-body { opacity: $ts-login-widget-opacity; }
+
+.ts-login-label {
+  fill: $ts-ink-3;
+  stroke: none;
+  font-family: $ts-font-sans;
+  font-weight: 600;
+  letter-spacing: $ts-ls-wide;
+}
+
+.ts-login-live {
+  fill: $ts-good;
+  animation: ts-pulse 1.4s ease-in-out infinite;
+}
+
+.ts-login-chart-grid {
+  stroke: $ts-login-grid-major;
+  stroke-width: 1;
+}
+
+.ts-login-bar {
+  fill: $ts-chart-1;
+  opacity: $ts-login-bar-opacity;
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: ts-login-bar 4s ease-in-out infinite;
+}
+
+@for $index from 1 through 12 {
+  .ts-login-bar:nth-child(#{$index}) { animation-delay: -.35s * $index; }
+}
+
+.ts-login-oee-line {
+  fill: none;
+  stroke: $ts-orange;
+  stroke-width: $ts-login-flow-stroke;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 100;
+  animation: ts-login-draw 8s ease-in-out infinite;
+}
+
+.ts-login-donut {
+  fill: none;
+  stroke-width: $ts-login-donut-stroke;
+}
+
+.ts-login-gauge-zone {
+  fill: none;
+  stroke-width: $ts-login-gauge-stroke;
+}
+
+.ts-login-needle {
+  stroke: $ts-ink-2;
+  stroke-width: $ts-login-flow-stroke;
+  stroke-linecap: round;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ts-login-needle 5s ease-in-out infinite alternate;
+}
+
+.ts-login-needle-pivot { fill: $ts-ink-2; }
+
+// Unpainted: centres the needle's box on its pivot
+.ts-login-needle-reach {
+  fill: none;
+  stroke: none;
+}
+
+.ts-login-timeline {
+  transform-box: fill-box;
+  animation: ts-login-scroll 24s linear infinite;
+}
+
+.ts-login-now {
+  stroke: $ts-ink-2;
+  stroke-width: $ts-login-line-stroke;
+}
+
+// Machine mode colours (the Productivity Gantt's): fill for timeline bars, stroke for rings and arcs
+@each $mode, $colour in (production: $ts-mode-production, idle: $ts-mode-idle, hold: $ts-mode-hold, downtime: $ts-mode-downtime, offline: $ts-mode-offline, setup: $ts-mode-setup) {
+  .ts-login-fill-#{$mode} { fill: $colour; }
+  .ts-login-stroke-#{$mode} { stroke: $colour; }
+}
+
+@keyframes ts-login-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes ts-login-spindle {
+  50% { transform: translateY(18%); }
+}
+
+@keyframes ts-login-stream {
+  from { stroke-dashoffset: 25; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes ts-login-bar {
+  0%, 100% { transform: scaleY(.7); }
+  50% { transform: scaleY(1); }
+}
+
+@keyframes ts-login-draw {
+  0% { stroke-dashoffset: 100; opacity: 1; }
+  60%, 88% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+
+@keyframes ts-login-needle {
+  0% { transform: rotate(-60deg); }
+  45% { transform: rotate(5deg); }
+  60% { transform: rotate(-10deg); }
+  100% { transform: rotate(40deg); }
+}
+
+@keyframes ts-login-scroll {
+  to { transform: translateX(-50%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ts-login-backdrop * { animation: none; }
 }
 
 .ts-login-glow {

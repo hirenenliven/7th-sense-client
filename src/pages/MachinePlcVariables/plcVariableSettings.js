@@ -1,11 +1,11 @@
 // Settings of the PLC node IDs page (MachinePlcVariables.jsx).
 
 // Mirrors the server (dto.UpdatePlcNodeIDRequest): a Siemens node id ("ns=2;s=/Random/Plc/DB3300.DBX3.0"
-// or a path "/PLC/I4.0") or a Fanuc PMC bit address (area letter, byte, bit 0-7: "F0.7")
-const NODE_ID_PATTERNS = [/^(ns=\d+;)?[sigb]=\S.*$/, /^\/\S+$/, /^[GFYXARTKCDMNEZ]\d{1,5}\.[0-7]$/]
+// or a path "/PLC/I4.0") or a Fanuc PMC address of an area the CNC DLL reads: a bit "F0.7" or a whole byte "G12"
+const NODE_ID_PATTERNS = [/^(ns=\d+;)?[sigb]=\S.*$/, /^\/\S+$/, /^[GFYXARTKCD]\d{1,5}(\.[0-7])?$/]
 const NODE_ID_MAX_LENGTH = 255
 
-export const NODE_ID_EXAMPLE = '/PLC/I4.0 (Siemens) or F0.7 (Fanuc)'
+export const NODE_ID_EXAMPLE = '/PLC/I4.0 (Siemens) or F0.7 / G12 (Fanuc)'
 
 // The message for a typed node id, '' when the server would take it
 export const nodeIdError = (value) => {
@@ -13,7 +13,7 @@ export const nodeIdError = (value) => {
   if (!nodeId) return 'Please enter node ID'
   if (nodeId.length > NODE_ID_MAX_LENGTH) return `Node ID must be at most ${NODE_ID_MAX_LENGTH} characters`
   if (!NODE_ID_PATTERNS.some((pattern) => pattern.test(nodeId))) {
-    return 'Please enter a valid node ID: Siemens e.g. /PLC/I4.0 or ns=2;s=/Random/Plc/DB3300.DBX3.0, Fanuc bit address e.g. F0.7'
+    return 'Please enter a valid node ID: Siemens e.g. /PLC/I4.0 or ns=2;s=/Random/Plc/DB3300.DBX3.0, Fanuc PMC address e.g. F0.7 or G12'
   }
   return ''
 }

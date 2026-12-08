@@ -564,10 +564,10 @@
     "semantic_hash": ""
   },
   "src/pages/Login/LoginBackdrop.jsx": {
-    "mtime": 1792562285.3473241,
-    "seen": 1792563274.27925,
-    "ast_hash": "e3e58662d5407bdf1ae206c2a0b00fb9",
-    "semantic_hash": "e3e58662d5407bdf1ae206c2a0b00fb9"
+    "mtime": 1796705116.9922552,
+    "seen": 1796705295.5776987,
+    "ast_hash": "48f833b3ee9a1b2ff7cb3852a6a18653",
+    "semantic_hash": ""
   },
   "src/pages/Login/LoginClock.jsx": {
     "mtime": 1792562285.3473241,
@@ -852,8 +852,8 @@
     "semantic_hash": ""
   },
   "src/services/apiClient.js": {
-    "mtime": 1794891729.1924539,
-    "seen": 1794892176.432531,
+    "mtime": 1796287823.1947749,
+    "seen": 1796705295.5780141,
     "ast_hash": "a6e92fcbf9ee5b770ea0382a74cca2fa",
     "semantic_hash": ""
   },
@@ -1050,9 +1050,9 @@
     "semantic_hash": "ee8d24ea8c806653a5439915c56bacac"
   },
   "CLAUDE.md": {
-    "mtime": 1796212161.8016381,
-    "seen": 1796212211.5664725,
-    "ast_hash": "488ba254c5187555b13347ec7a32d7b0",
+    "mtime": 1796369703.8637881,
+    "seen": 1796705295.5781193,
+    "ast_hash": "c5784963e30cc1dd05eb0a946f784ac2",
     "semantic_hash": ""
   },
   "README.md": {
@@ -2118,9 +2118,9 @@
     "semantic_hash": ""
   },
   "docs/pages/machine-diagnostics.md": {
-    "mtime": 1796210855.599373,
-    "seen": 1796210988.8882642,
-    "ast_hash": "aecca0209a98bcd22862cc6ab3954d5c",
+    "mtime": 1796369703.8505633,
+    "seen": 1796705295.5782273,
+    "ast_hash": "b8e9ea287599b1c2473add526d32da7c",
     "semantic_hash": ""
   },
   "docs/adr/0026-plant-intelligence-owner-dashboard.md": {
@@ -2346,9 +2346,9 @@
     "semantic_hash": ""
   },
   "src/pages/MachinePlcVariables/plcVariableSettings.js": {
-    "mtime": 1796212090.3926618,
-    "seen": 1796212211.5661714,
-    "ast_hash": "59c0946c7fd51dd0636b5935754b5e8e",
+    "mtime": 1796369643.091815,
+    "seen": 1796705295.5777593,
+    "ast_hash": "ab4860fcb5be4c8b7251a00658079708",
     "semantic_hash": ""
   },
   "src/services/machinePlcVariableService.js": {
@@ -2358,9 +2358,9 @@
     "semantic_hash": ""
   },
   "docs/pages/machine-plc-variables.md": {
-    "mtime": 1796212161.7990632,
-    "seen": 1796212211.5665705,
-    "ast_hash": "fbacb7b107ff44901a9fe16994f82d05",
+    "mtime": 1796369718.1781144,
+    "seen": 1796705295.5782354,
+    "ast_hash": "b7697ce98295fb52838f6c597de52692",
     "semantic_hash": ""
   },
   "src/pages/MachineDiagnostics/DiagnosticsPlcVariables.jsx": {
@@ -2457,6 +2457,18 @@
     "mtime": 1796192724.5973747,
     "seen": 1796192811.1428053,
     "ast_hash": "9879759977ce7adfb2bbf4e0d2aa871c",
+    "semantic_hash": ""
+  },
+  "src/pages/Login/LoginBackdropParts.jsx": {
+    "mtime": 1796705231.5086384,
+    "seen": 1796705295.577702,
+    "ast_hash": "32d3aa2e37d837c36311f213048507f4",
+    "semantic_hash": ""
+  },
+  "src/pages/Login/loginBackdropGeometry.js": {
+    "mtime": 1796705050.7207036,
+    "seen": 1796705295.577709,
+    "ast_hash": "b272da4995872ca43d93ab45f807f6e8",
     "semantic_hash": ""
   }
 }
